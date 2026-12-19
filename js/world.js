@@ -23,6 +23,7 @@ let shake = 0;
 function sceneDef(){ return SCENES[sceneId]; }
 
 function buildScene(id){
+  if(id === 'planet'){ enterPlanet(); return; }
   sceneId = id; duelOpp = null;
   const s = sceneDef();
   entities = [];
@@ -79,8 +80,10 @@ function makeMonster(def, x, y){
 /* ---------- 碰撞：圆形 vs 墙 / 圆形 vs 圆形（铁律：无穿模） ---------- */
 function collide(e){
   const s = sceneDef();
-  e.x = Math.max(e.r, Math.min(s.w-e.r, e.x));
-  e.y = Math.max(e.r, Math.min(s.h-e.r, e.y));
+  if(isFinite(s.w)){ // bounded scenes clamp to their walls; the planet is unbounded
+    e.x = Math.max(e.r, Math.min(s.w-e.r, e.x));
+    e.y = Math.max(e.r, Math.min(s.h-e.r, e.y));
+  }
   for(const o of entities){
     if(o===e) continue;
     if(o.kind==='prop'){
@@ -114,6 +117,9 @@ canvas.addEventListener('mousedown', ()=>{ mouse.down=true; tryAttack(); });
 window.addEventListener('mouseup', ()=>{ mouse.down=false; });
 
 function handleKey(k){
+  if(COSMOS.mode){ cosKey(k); return; }
+  if(sceneId === 'planet' && k === 'g') return planetToggleFlight();
+  if(sceneId === 'planet' && k === 'r') return planetAscend();
   if(k==='e') tryInteract();
   if(k==='j') tryAttack();
   if(k===' '){ tryDodge(); }
@@ -190,7 +196,9 @@ function tryDodge(){
   player.dashT = 0.25;
   const dx = (keys['d']?1:0)-(keys['a']?1:0), dy=(keys['s']?1:0)-(keys['w']?1:0);
   const len = Math.hypot(dx,dy)||1;
+  const ox = player.x, oy = player.y;
   player.x += dx/len*90; player.y += dy/len*90;
+  if(sceneId === 'planet' && !PLANET.flying && !wgWalkable(player.x, player.y)){ player.x = ox; player.y = oy; }
   collide(player);
   burst(player.x, player.y, '#a78bfa', 8);
   sfx('dash');
@@ -236,7 +244,8 @@ function hurtPlayer(dmg, from){
     addKarma(-5,'重伤濒死');
     toast('你重伤濒死，被人救回！修为受损…');
     P.exp = Math.max(0, P.exp-50);
-    player.x = sceneDef().w/2; player.y=sceneDef().h/2;
+    if(sceneId === 'planet'){ PLANET.flying = false; toast('你被救回青云宗养伤'); buildScene('village'); }
+    else { player.x = sceneDef().w/2; player.y = sceneDef().h/2; }
     Bus.emit('Event.Player.Died',{});
     sfx('fail');
   }
@@ -314,7 +323,14 @@ function update(dt){
   const len=Math.hypot(dx,dy);
   if(len>0 && !player.dead){
     const spd = 150 + P.spd*0.15;
+    const ox = player.x, oy = player.y;
     player.x += dx/len*spd*dt; player.y += dy/len*spd*dt;
+    if(sceneId === 'planet' && !PLANET.flying){ // on foot: slide along the coast, never into water or peaks
+      const nx = player.x, ny = player.y;
+      player.x = ox; player.y = oy;
+      if(wgWalkable(nx, oy)) player.x = nx;
+      if(wgWalkable(player.x, ny)) player.y = ny;
+    }
     if(dx!==0) player.face = dx>0?1:-1;
   }
   collide(player);
@@ -331,6 +347,7 @@ function update(dt){
     if(e.kind!=='monster'||e.hp<=0) return;
     e.atkCd=Math.max(0,e.atkCd-dt); e.hurtT=Math.max(0,e.hurtT-dt);
     if(e.slowT>0) e.slowT-=dt; if(e.stunT>0) e.stunT-=dt;
+    const ox = e.x, oy = e.y;
     const d = Math.hypot(player.x-e.x, player.y-e.y);
     const aggro = P.finger.id==='shadow'? 180: 320;
     if(e.stunT<=0 && d<aggro){
@@ -341,6 +358,7 @@ function update(dt){
       // 回巢
       e.x += (e.home.x-e.x)*0.5*dt; e.y += (e.home.y-e.y)*0.5*dt;
     }
+    if(sceneId === 'planet' && !wgWalkable(e.x, e.y)){ e.x = ox; e.y = oy; } // beasts do not enter water
     collide(e);
   });
   // 清理死亡怪物（保留掉落提示）
@@ -353,8 +371,10 @@ function update(dt){
   // 相机
   cam.x += (player.x-W/2 - cam.x)*0.12;
   cam.y += (player.y-H/2 - cam.y)*0.12;
-  cam.x = Math.max(0, Math.min(sceneDef().w-W, cam.x));
-  cam.y = Math.max(0, Math.min(sceneDef().h-H, cam.y));
+  if(isFinite(sceneDef().w)){
+    cam.x = Math.max(0, Math.min(sceneDef().w-W, cam.x));
+    cam.y = Math.max(0, Math.min(sceneDef().h-H, cam.y));
+  }
   if(shake>0) shake=Math.max(0,shake-dt*20);
   // 交互提示
   const near = nearestInteract();
@@ -372,8 +392,11 @@ function draw(){
   ctx.save(); ctx.translate(-cam.x,-cam.y);
   // 地面网格
   ctx.strokeStyle='rgba(255,255,255,0.04)'; ctx.lineWidth=1;
-  for(let x=0;x<s.w;x+=60){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,s.h); ctx.stroke(); }
-  for(let y=0;y<s.h;y+=60){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(s.w,y); ctx.stroke(); }
+  if(sceneId === 'planet'){ drawPlanetTerrain(); }
+  else {
+    for(let x=0;x<s.w;x+=60){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,s.h); ctx.stroke(); }
+    for(let y=0;y<s.h;y+=60){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(s.w,y); ctx.stroke(); }
+  }
   // 实体
   entities.forEach(e=>{
     if(e.kind==='prop'){ drawIcon(ctx, e.label, e.x+e.w/2, e.y+e.h/2, 30, '#cbd5e1'); }
@@ -436,6 +459,12 @@ function loop(t){
   const dt = Math.min(0.05, (t-lastT)/1000||0.016); lastT=t;
   if(!P) return; // title screen: nothing to simulate or draw yet
   try{
+    if(COSMOS.mode){ cosFrame(); return; }
+    if(sceneId === 'planet'){
+      planetPrepare();
+      if(!isPanelOpen()) update(dt);
+      draw(); updateSceneLabel(); return;
+    }
     if(!isPanelOpen()) update(dt);
     draw();
   }catch(e){ console.error('frame error', e); }

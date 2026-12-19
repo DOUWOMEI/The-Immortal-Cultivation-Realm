@@ -13,7 +13,7 @@ const dom = new JSDOM(html, {
   runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/',
   beforeParse(w) {
     w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, {
-      get: (t, k) => (k in t ? t[k] : (typeof k === 'string' && /^(fillText|fillRect|beginPath|arc|fill|stroke|moveTo|lineTo|save|restore|translate|strokeRect|clearRect)$/.test(k) ? () => {} : undefined)),
+      get: (t, k) => (k in t ? t[k] : (k === 'createImageData' ? (w2, h2) => ({ width: w2, height: h2, data: new Uint8ClampedArray(w2 * h2 * 4) }) : (typeof k === 'string' && /^(fillText|fillRect|beginPath|arc|fill|stroke|moveTo|lineTo|save|restore|translate|strokeRect|clearRect|putImageData|drawImage|closePath|rect|clip|quadraticCurveTo|bezierCurveTo|scale|rotate|setTransform|setLineDash)$/.test(k) ? () => {} : undefined))),
       set: (t, k, v) => { t[k] = v; return true; }
     });
 
@@ -52,6 +52,28 @@ setTimeout(() => {
     togglePanel('inventory'); out.invIcons = document.querySelectorAll('#panel-body svg.ico').length; closePanel();
     out.skillIcons = document.querySelectorAll('#skillbar svg.ico').length;
     showEnding(); out.endingShown = document.getElementById('ending').style.display; closeEnding();
+    // planet: walk, stream chunks, flight gating, orbit, star map, travel
+    buildScene('planet'); out.planetScene = sceneId;
+    for (let i=0;i<120;i++){ keys['d']=(i%40<30); keys['s']=(i%40>=30); planetPrepare(); update(0.05); draw(); updateSceneLabel(); }
+    keys['d']=false; keys['s']=false;
+    out.planetChunks = PLANET.chunks.size; out.planetLabel = document.getElementById('scene-label').textContent.slice(0,40);
+    P.realm = 0; planetToggleFlight(); out.flyAtZero = PLANET.flying;
+    P.realm = 1; planetToggleFlight(); out.flyAtFound = PLANET.flying; planetToggleFlight();
+    P.realm = 1; planetAscend(); out.orbitAtFound = COSMOS.mode;
+    P.realm = 2; planetAscend(); out.orbitMode = COSMOS.mode; cosFrame(); out.orbitDrawn = true;
+    cosKey('e'); out.backOnPlanet = [COSMOS.mode, sceneId];
+    P.realm = 3; planetAscend(); cosKey('n'); out.mapMode = COSMOS.mode; cosFrame();
+    cosKey('d'); cosKey('tab'); cosFrame(); out.mapFrameOk = true;
+    // travel to the nearest system with a neighbour sector
+    let target = null;
+    for (let r=1; r<12 && !target; r++) for (let dx=-r; dx<=r && !target; dx++) for (let dy=-r; dy<=r && !target; dy++){
+      const sx = COSMOS.cx+dx, sy = COSMOS.cy+dy; const list = cosSector(sx,sy);
+      if (list.length && list.some(x=>!x.home)) target = {sx,sy};
+    }
+    if (target){ COSMOS.cx=target.sx; COSMOS.cy=target.sy; COSMOS.sel=0; P.stones=500; cosKey('e'); }
+    out.travelled = P.location.sysId !== 'HOME'; out.stonesLeft = P.stones; cosFrame();
+    cosKey('escape'); out.afterMap = COSMOS.mode;
+    cosKey('escape');
     out.cpAfter = P.cp; out.errs = window.__errs.slice();
     saveGame(); out.saved = !!loadGame();
     return JSON.stringify(out);

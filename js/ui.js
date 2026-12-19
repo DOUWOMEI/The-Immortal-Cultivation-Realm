@@ -66,9 +66,11 @@ function updateHUD(){
     bar.appendChild(d);
   });
 }
+let _sceneLabelLast = '';
 function updateSceneLabel(){
   const s = sceneDef();
-  $('scene-label').textContent = `${s.name} · ${s.sub}`;
+  const txt = sceneId === 'planet' ? planetStatusText() : `${s.name} · ${(s.desc || '').split(' · ').pop()}`;
+  if(txt !== _sceneLabelLast){ _sceneLabelLast = txt; $('scene-label').textContent = txt; }
 }
 setInterval(()=>{ if(P && !isPanelOpen()) updateHUD(); }, 250);
 

@@ -198,7 +198,8 @@ const QUESTS = [
 
 /* ---------- 场景（档案 Appendix E §E.5：10 场景） ---------- */
 const SCENES = {
-  village:  { name:'新手村',   sub:'L_NewbieVillage',  w:1200, h:800,  bg:'#1a2e1a', floor:'#243d24', portals:[{to:'sect',x:1150,y:400,label:'前往青云宗'}], monsters:[], desc:'120m×120m · 出生地' },
+  village:  { name:'新手村',   sub:'L_NewbieVillage',  w:1200, h:800,  bg:'#1a2e1a', floor:'#243d24', portals:[{to:'sect',x:1150,y:400,label:'前往青云宗'},{to:'planet',x:60,y:400,label:'前往大地'}], monsters:[], desc:'120m×120m · 出生地' },
+  planet:   { name:'大地',     sub:'P_Planet',         w:Infinity, h:Infinity, bg:'#0a1a2a', floor:'#0a1a2a', portals:[], monsters:[], desc:'无尽陆地与海洋 · 程序生成 · 1 格 = 10 米' },
   sect:     { name:'青云宗',   sub:'L_SectGate',       w:1400, h:900,  bg:'#1a2332', floor:'#232f45', portals:[{to:'village',x:50,y:450,label:'返回新手村'},{to:'cave',x:700,y:60,label:'前往洞府'},{to:'training',x:1350,y:450,label:'前往练武场'},{to:'market',x:700,y:850,label:'前往坊市'},{to:'tournament',x:300,y:60,label:'前往演武场'}], monsters:[], desc:'140m×140m · 宗门' },
   cave:     { name:'洞府',     sub:'L_Cave',           w:800,  h:600,  bg:'#101820', floor:'#16202c', portals:[{to:'sect',x:750,y:300,label:'返回青云宗'},{to:'breakthrough',x:60,y:300,label:'前往渡劫台'}], monsters:[], desc:'36m×36m · 修炼静室 · 灵气浓郁' },
   training: { name:'练武场',   sub:'L_TrainingGround', w:1100, h:750,  bg:'#2e1a1a', floor:'#3d2424', portals:[{to:'sect',x:50,y:375,label:'返回青云宗'},{to:'secret',x:1050,y:80,label:'前往秘境'}], monsters:['wolf','boar','snake','tiger'], desc:'80m×80m · 妖兽横行' },

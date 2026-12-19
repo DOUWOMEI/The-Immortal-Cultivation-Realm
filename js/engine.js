@@ -26,6 +26,7 @@ function newPlayer(name, origin, root, finger){
     hp:a.hp, mp:a.mp, maxHp:a.hp, maxMp:a.mp,
     atk:a.atk, def:a.def, spd:a.spd, spi:a.spi, cp,
     stones:100, karma:0, stance:0, // 业力 / 立场 -100~100
+    location:{ sysId:'HOME', sx:56, sy:32, name:'青云星', spiritMult:1, ring:2, dongtian:false }, // 星河位置
     inventory:{ spirit_stone:0, herb_low:2, pill_exp:1, sword_wood:1, armor_cloth:1 },
     equipped:{ weapon:'sword_wood', armor:'armor_cloth' },
     skills:['fireball','sword','heal','thunder'],
@@ -79,7 +80,8 @@ function addFavor(npcId, delta){
 function gainExp(amount, source){
   const rootMult = ROOT_QUALITY[P.root.qualityIdx].mult;
   const fingerMult = P.finger.fx.exp||1;
-  const total = Math.round(amount * rootMult * fingerMult);
+  const spirit = (P.location && P.location.spiritMult) || 1; // 灵气浓度（星系）
+  const total = Math.round(amount * rootMult * fingerMult * spirit);
   P.exp += total;
   Bus.emit('Event.Player.LevelUp', {exp:total, source});
   toast(`+${total} 修炼经验（${source}）`);

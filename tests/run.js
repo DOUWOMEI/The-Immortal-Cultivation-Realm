@@ -22,13 +22,14 @@ global.addEventListener = () => {};
 global.canvas = null;
 
 // Load data + engine in one scope so `let P` is shared.
-const code = load('js/data.js') + '\n' + load('js/icons.js') + '\n' + load('js/engine.js') + `
+const code = load('js/data.js') + '\n' + load('js/icons.js') + '\n' + load('js/worldgen.js') + '\n' + load('js/cosmos.js') + '\n' + load('js/engine.js') + `
 ;globalThis.__api = { REALMS, SCENES, QUESTS, NPCS, MONSTERS, SKILLS, ITEMS, ROOT_QUALITY, GOLDEN_FINGERS,
   combatPower, attrsFromCP, expNeed, wuxingMult, calcDamage, realmLabel, profLevel,
   newPlayer, recalcAttrs, gainExp, doBreakthrough, questProgress, addItem, removeItem,
   saveGame, loadGame, clearSave, setP: v => { P = v; }, getP: () => P, rollRoot,
   SECT_TASKS, acceptTask, claimTask, recordTaskKill, taskProgress, ICON_PATHS, PROFESSIONS,
-  attemptBreakthrough, breakthroughChance, migrateSave, atMaxRealm, MAX_REALM };`;
+  attemptBreakthrough, breakthroughChance, migrateSave, atMaxRealm, MAX_REALM,
+  wgBiome, wgWalkable, wgHash, WG_WATER, TILE_PX, cosSector, cosRingRealm, cosSpiritMult, cosSystemSpirit, cosTravelCost, GAL, HOME, OBSERVABLE, STAR_CLASSES, SCENES };`;
 new Function(code)();
 const A = globalThis.__api;
 
@@ -149,6 +150,60 @@ const old = {name:'旧档', realm:2, stage:1, exp:10, sect:{joined:true, rank:2,
 const migrated = A.migrateSave(old);
 eq([migrated.name, migrated.realm, migrated.sect.contrib, migrated.sect.active === undefined ? 'missing' : 'present'], ['旧档', 2, 30, 'present'], 'old save keeps progress and gains new fields');
 ok(Array.isArray(migrated.unlocked) && typeof migrated.inventory === 'object', 'missing top-level fields are filled');
+
+// --- Player-facing labels never show internal asset keys ---
+{
+  let leaked = 0;
+  Object.values(A.SCENES).forEach(s => { const tag = (s.desc||'').split(' · ').pop(); if(/^[A-Za-z_]+$/.test(tag)) leaked++; });
+  eq(leaked, 0, 'every scene label uses Chinese descriptive text, not asset keys');
+}
+
+// --- Planet: endless, deterministic, mostly ocean but with real land ---
+{
+  const counts = {}; let total = 0;
+  for(let ty=0; ty<600; ty+=3) for(let tx=0; tx<600; tx+=3){ const b=A.wgBiome(tx,ty); counts[b]=(counts[b]||0)+1; total++; }
+  const water = ((counts.deep||0)+(counts.ocean||0))/total;
+  ok(water > 0.5 && water < 0.65, 'oceans cover about half to two-thirds of the planet (got '+(water*100).toFixed(1)+'%)');
+  ['grassland','forest','mountain','ocean','deep','beach','wasteland','snow'].forEach(b => ok(counts[b] > 0, 'biome present: '+b));
+  eq(A.wgBiome(123,456), A.wgBiome(123,456), 'terrain is deterministic');
+  const far = A.wgBiome(5000000, -7000000);
+  ok(typeof far === 'string' && far.length > 0, 'terrain is defined far from the origin (endless)');
+  ok(A.wgWalkable(0,0) === A.wgWalkable(0,0), 'walkability is stable');
+  let landWalk = 0, sample = 0;
+  for(let ty=0; ty<300; ty+=5) for(let tx=0; tx<300; tx+=5){ sample++; if(A.wgWalkable(tx*A.TILE_PX+1, ty*A.TILE_PX+1)) landWalk++; }
+  ok(landWalk/sample > 0.2, 'a substantial share of the planet is walkable land');
+  ok(!A.wgWalkable(...(()=>{ for(let ty=0;ty<300;ty++) for(let tx=0;tx<300;tx++) if(A.wgBiome(tx,ty)==='deep') return [tx*A.TILE_PX+1, ty*A.TILE_PX+1]; return [0,0]; })()), 'deep water is never walkable');
+}
+
+// --- Universe: deterministic systems, rings, spirit bonuses, real scale figures ---
+{
+  const a = A.cosSector(40, 30), b = A.cosSector(40, 30);
+  eq(JSON.stringify(a), JSON.stringify(b), 'star systems are deterministic per sector');
+  eq(A.cosSector(-1, 0), [], 'no systems outside the galaxy');
+  const home = A.cosSector(A.HOME.sx, A.HOME.sy).find(x => x.home);
+  ok(!!home && home.name === A.HOME.name, 'home system exists at the home sector');
+  eq([A.cosRingRealm(0), A.cosRingRealm(29)], [8, 0], 'centre is 渡劫 (8), rim is 练气 (0)');
+  eq(A.cosSpiritMult(8), 2.2, 'centre spiritual density multiplier');
+  eq(A.cosSpiritMult(0), 1, 'rim spiritual density multiplier');
+  let mClass = 0, all = 0;
+  for(let sx=0; sx<64; sx++) for(let sy=0; sy<64; sy++) A.cosSector(sx,sy).forEach(x => { all++; if(x.star==='M') mClass++; });
+  ok(all > 50, 'galaxy has a meaningful number of systems ('+all+')');
+  ok(mClass/all > 0.6, 'most stars are red dwarfs (M), as in the real galaxy');
+  ok(Math.abs(A.OBSERVABLE.diameterM - A.OBSERVABLE.diameterLy * 9.461e15) / A.OBSERVABLE.diameterM < 0.02, 'observable diameter: light-years and metres agree');
+  eq(A.OBSERVABLE.diameterLy, 93e9, 'observable diameter is about 93 billion light-years');
+  ok(A.cosTravelCost({sx:0,sy:0},{sx:10,sy:0}) > A.cosTravelCost({sx:0,sy:0},{sx:2,sy:0}), 'farther systems cost more fuel');
+  ok(A.cosSystemSpirit({ring:8, dongtian:true}) > A.cosSystemSpirit({ring:8, dongtian:false}), 'cultivation paradise boosts spirit density');
+}
+
+// --- Experience scales with the current system's spirit density ---
+{
+  A.setP(A.newPlayer('测试','山村孤儿',{qualityIdx:1,elements:['火'],strengths:[5]},A.GOLDEN_FINGERS[0]));
+  A.recalcAttrs();
+  A.getP().location.spiritMult = 1; A.getP().exp = 0; A.gainExp(100,'测试');
+  const base = A.getP().exp;
+  A.getP().location.spiritMult = 2; A.getP().exp = 0; A.gainExp(100,'测试');
+  eq(A.getP().exp, base*2, 'a dense spiritual system doubles experience');
+}
 
 // --- Save / load roundtrip ---
 A.saveGame();
