@@ -51,6 +51,7 @@ setTimeout(() => {
     out.kills = P.kills; out.exp = P.exp;
     togglePanel('inventory'); out.invIcons = document.querySelectorAll('#panel-body svg.ico').length; closePanel();
     out.skillIcons = document.querySelectorAll('#skillbar svg.ico').length;
+    showEnding(); out.endingShown = document.getElementById('ending').style.display; closeEnding();
     out.cpAfter = P.cp; out.errs = window.__errs.slice();
     saveGame(); out.saved = !!loadGame();
     return JSON.stringify(out);

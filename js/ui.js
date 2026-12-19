@@ -119,7 +119,7 @@ function useItem(id){
     else if(id==='pill_heal'){ removeItem(id); P.hp=Math.min(P.maxHp,P.hp+Math.round(P.maxHp*0.5)); toast('回复 50% 气血'); }
     else if(id==='wine'){ removeItem(id); P.mp=Math.min(P.maxMp,P.mp+Math.round(P.maxMp*0.5)); toast('回复 50% 灵力'); }
     else if(id==='food'){ removeItem(id); P.hp=Math.min(P.maxHp,P.hp+Math.round(P.maxHp*0.25)); toast('灵膳入腹，回复 25% 气血'); }
-    else if(id==='pill_break'){ toast('破境丹需在渡劫台使用（已存入）'); return togglePanel('inventory'); }
+    else if(id==='pill_break'){ toast('破境丹会在渡劫时自动生效（+20% 成功率）'); return togglePanel('inventory'); }
   } else if(it.type==='法器'){
     removeItem(id); const old=P.equipped.weapon; addItem(old,1); P.equipped.weapon=id; recalcAttrs(); toast(`装备【${it.name}】`);
   } else if(it.type==='防具'){
@@ -258,17 +258,33 @@ function showTribulation(done){
     if(n>=5){ clearInterval(iv); setTimeout(()=>{ o.style.display='none'; done(); }, 600); }
   }, 700);
 }
-function showBreakthroughCinematic(){
-  // 大境界提示（结构体 Event.Realm.Broken 已广播）
+function showTribulationFailure(r){
+  sfx('fail'); shake=10;
+  const pct = Math.round(r.chance*100);
+  toast(`天劫反噬！突破失败（成功率 ${pct}%），修为受损，继续修炼再来`);
+  updateHUD();
+}
+function showBreakthroughCinematic(r){
   const s = realmLabel(P.realm,P.stage);
   const o = $('cinema');
   $('cinema-text').innerHTML = `<div class="big">突破成功</div><div class="sub">${s}</div><div class="sub2">${REALMS[P.realm].unlock}</div>`;
   o.style.display='flex';
   setTimeout(()=>{ o.style.display='none'; }, 2600);
-  // 主线第七幕：统计大境界
+  // 主线第七幕：渡劫飞升
   if(P.quests.active==='q7'){
     P.quests.progress.q7 = P.realm;
-    if(P.realm>=8){ P.quests.done.push('q7'); P.quests.active=null; toast('飞升仙界！主线完成'); }
+    if(P.realm>=MAX_REALM){ P.quests.done.push('q7'); P.quests.active=null; setTimeout(showEnding, 2800); }
   }
   updateHUD(); saveGame();
 }
+function showEnding(){
+  $('ending-stats').innerHTML = `
+    <div class="kv"><span>道号</span><span>${P.name}（${P.origin}）</span></div>
+    <div class="kv"><span>最终境界</span><span>${realmLabel(P.realm,P.stage)}</span></div>
+    <div class="kv"><span>击杀妖兽</span><span>${P.kills}</span></div>
+    <div class="kv"><span>炼丹次数</span><span>${P.alchemyCount}</span></div>
+    <div class="kv"><span>演武胜场</span><span>${P.tournamentWins}</span></div>
+    <div class="kv"><span>立场</span><span>${P.stance>=60?'正道':P.stance<=-60?'魔道':'中立'}（业力 ${P.karma}）</span></div>`;
+  $('ending').style.display='flex';
+}
+function closeEnding(){ $('ending').style.display='none'; }

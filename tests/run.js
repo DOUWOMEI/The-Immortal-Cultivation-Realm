@@ -27,7 +27,8 @@ const code = load('js/data.js') + '\n' + load('js/icons.js') + '\n' + load('js/e
   combatPower, attrsFromCP, expNeed, wuxingMult, calcDamage, realmLabel, profLevel,
   newPlayer, recalcAttrs, gainExp, doBreakthrough, questProgress, addItem, removeItem,
   saveGame, loadGame, clearSave, setP: v => { P = v; }, getP: () => P, rollRoot,
-  SECT_TASKS, acceptTask, claimTask, recordTaskKill, taskProgress, ICON_PATHS, PROFESSIONS };`;
+  SECT_TASKS, acceptTask, claimTask, recordTaskKill, taskProgress, ICON_PATHS, PROFESSIONS,
+  attemptBreakthrough, breakthroughChance, migrateSave, atMaxRealm, MAX_REALM };`;
 new Function(code)();
 const A = globalThis.__api;
 
@@ -117,6 +118,37 @@ eq(A.claimTask().ok, false, 'herb task needs herbs');
 A.addItem('herb_low', 5);
 eq(A.claimTask().ok, true, 'herb task completes with 5 herbs');
 eq(A.getP().inventory.herb_low || 0, 2, 'herbs consumed by herb task (starting 2 kept)');
+
+// --- Tribulation: success, failure, pill, max-realm guard ---
+const realRandom = Math.random;
+function withRandom(v, fn){ Math.random = () => v; try { return fn(); } finally { Math.random = realRandom; } }
+A.setP(A.newPlayer('测试','山村孤儿',{qualityIdx:1,elements:['火'],strengths:[5]},A.GOLDEN_FINGERS[0]));
+A.recalcAttrs();
+A.getP().exp = A.expNeed(0,0); A.getP().flags.breakReady = true;
+const need0 = A.expNeed(0,0);
+let r = withRandom(0.0, () => A.attemptBreakthrough());
+eq([r.ok, A.getP().stage], [true, 1], 'tribulation success advances the stage');
+A.getP().exp = A.expNeed(0,1); A.getP().flags.breakReady = true;
+r = withRandom(0.999, () => A.attemptBreakthrough());
+eq([r.ok, A.getP().stage, A.getP().exp, A.getP().flags.breakReady], [false, 1, Math.floor(A.expNeed(0,1)*0.6), false], 'failed tribulation keeps stage and drops experience to 60%');
+A.getP().inventory.pill_break = 1;
+A.getP().realm = 8; // high realm, below the 95% cap
+eq(Math.round((A.breakthroughChance(true) - A.breakthroughChance(false))*100)/100, 0.2, 'break pill adds 20% chance');
+A.getP().realm = 0;
+A.getP().exp = A.expNeed(0,1); A.getP().flags.breakReady = true;
+r = withRandom(0.0, () => A.attemptBreakthrough());
+eq([r.pillUsed, A.getP().inventory.pill_break || 0], [true, 0], 'break pill is consumed automatically');
+A.setP(A.newPlayer('测试','山村孤儿',{qualityIdx:1,elements:['火'],strengths:[5]},A.GOLDEN_FINGERS[0]));
+A.getP().realm = A.MAX_REALM; A.getP().stage = 3;
+eq(A.atMaxRealm(), true, 'final realm detected');
+eq(A.attemptBreakthrough().maxed, true, 'cannot tribulate past the final realm');
+ok(A.breakthroughChance(false) >= 0.5 && A.breakthroughChance(false) <= 0.95, 'chance stays within 50–95%');
+
+// --- Old saves load with defaults filled in ---
+const old = {name:'旧档', realm:2, stage:1, exp:10, sect:{joined:true, rank:2, contrib:30, tasksDone:1}, quests:{active:'q3', progress:{}, done:['q1','q2']}};
+const migrated = A.migrateSave(old);
+eq([migrated.name, migrated.realm, migrated.sect.contrib, migrated.sect.active === undefined ? 'missing' : 'present'], ['旧档', 2, 30, 'present'], 'old save keeps progress and gains new fields');
+ok(Array.isArray(migrated.unlocked) && typeof migrated.inventory === 'object', 'missing top-level fields are filled');
 
 // --- Save / load roundtrip ---
 A.saveGame();

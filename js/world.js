@@ -272,8 +272,13 @@ function tryInteract(){
   }
 }
 function tryTribulation(){
+  if(atMaxRealm()){ toast('已至渡劫大圆满，无需再渡'); return; }
   if(!P.flags.breakReady){ toast(`修为未满（${P.exp}/${expNeed(P.realm,P.stage)}），继续修炼！`); return; }
-  showTribulation(()=>{ doBreakthrough(); showBreakthroughCinematic(); });
+  showTribulation(()=>{
+    const r = attemptBreakthrough();
+    if(r.ok) showBreakthroughCinematic(r);
+    else showTribulationFailure(r);
+  });
 }
 let duelOpp = null; // 同一时间只允许一场演武
 function tryTournament(){

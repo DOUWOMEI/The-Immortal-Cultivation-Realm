@@ -94,6 +94,7 @@ button:disabled { opacity:.4; cursor:not-allowed; }
 .preview { text-align:left; background:rgba(15,23,42,.85); border:1px solid rgba(250,204,21,.35); border-radius:12px;
   padding:14px 18px; margin-bottom:18px; font-size:14px; }
 .title-box button { font-size:16px; padding:10px 22px; }
+.ending-title { font-size:72px !important; letter-spacing:12px !important; }
 
 /* Inline game icons (js/icons.js) */
 .ico { display:inline-block; vertical-align:middle; flex-shrink:0; }

@@ -30,7 +30,7 @@ function newPlayer(name, origin, root, finger){
     equipped:{ weapon:'sword_wood', armor:'armor_cloth' },
     skills:['fireball','sword','heal','thunder'],
     prof:{ alchemy:0, forge:0, talisman:0, brewer:0, chef:0 },
-    sect:{ joined:false, rank:0, contrib:0, tasksDone:0 },
+    sect:{ joined:false, rank:0, contrib:0, tasksDone:0, active:null },
     quests:{ active:'q1', progress:{}, done:[] },
     favors:{}, // NPC 好感 -100~100
     flags:{}, unlocked:['move','attack','inventory'],
@@ -96,6 +96,29 @@ function checkBreakthroughReady(){
       sfx('levelup');
     }
   }
+}
+const MAX_REALM = REALMS.length-1, MAX_STAGE = REALMS[REALMS.length-1].stages.length-1;
+function atMaxRealm(){ return P.realm===MAX_REALM && P.stage===MAX_STAGE; }
+/* Success chance: higher realms are harder; a 破境丹 adds +20% and is consumed automatically. */
+function breakthroughChance(usePill){
+  return Math.min(0.95, Math.max(0.5, 0.9 - P.realm*0.03 + (usePill?0.2:0)));
+}
+/* Full tribulation attempt. Returns {ok, chance, pillUsed}. */
+function attemptBreakthrough(){
+  if(atMaxRealm()) return {ok:false, chance:0, pillUsed:false, maxed:true};
+  const pillUsed = (P.inventory.pill_break||0) > 0;
+  if(pillUsed) removeItem('pill_break',1);
+  const chance = breakthroughChance(pillUsed);
+  if(Math.random() < chance){
+    doBreakthrough();
+    return {ok:true, chance, pillUsed};
+  }
+  // Failure: the tribulation backlashes, the player keeps 60% of the required experience.
+  P.exp = Math.floor(expNeed(P.realm,P.stage)*0.6);
+  P.flags.breakReady = false;
+  Bus.emit('Event.Realm.BreakthroughFailed', {realm:P.realm, stage:P.stage});
+  saveGame();
+  return {ok:false, chance, pillUsed};
 }
 function doBreakthrough(){
   // 小阶段 or 大境界
@@ -242,7 +265,20 @@ function saveGame(){
   if(!P) return;
   try{ localStorage.setItem(SAVE_KEY, JSON.stringify(P)); }catch(e){}
 }
+/* Fill in any fields missing from older saves, so new versions can always load old progress. */
+function fillDefaults(target, defaults){
+  Object.keys(defaults).forEach(k=>{
+    const d = defaults[k];
+    if(target[k] === undefined) target[k] = (d && typeof d === 'object') ? JSON.parse(JSON.stringify(d)) : d;
+    else if(d && typeof d === 'object' && !Array.isArray(d) && typeof target[k]==='object' && target[k]!==null) fillDefaults(target[k], d);
+  });
+  return target;
+}
+function migrateSave(p){
+  const template = newPlayer('', '', {qualityIdx:0,elements:[],strengths:[]}, GOLDEN_FINGERS[0]);
+  return fillDefaults(p, template);
+}
 function loadGame(){
-  try{ const s=localStorage.getItem(SAVE_KEY); if(!s) return null; const p=JSON.parse(s); return p; }catch(e){ return null; }
+  try{ const s=localStorage.getItem(SAVE_KEY); if(!s) return null; return migrateSave(JSON.parse(s)); }catch(e){ return null; }
 }
 function clearSave(){ localStorage.removeItem(SAVE_KEY); }
