@@ -233,6 +233,12 @@ const ICON_RASTER = {
   npc_guard: 'assets/art/icons/npc_guard.png',
   npc_innkeeper: 'assets/art/icons/npc_innkeeper.png',
   npc_village: 'assets/art/icons/npc_village.png',
+  ui_portal: 'assets/art/icons/ui_portal.png',
+  ui_meditate: 'assets/art/icons/ui_meditate.png',
+  ui_furnace: 'assets/art/icons/ui_furnace.png',
+  ui_tribulation: 'assets/art/icons/ui_tribulation.png',
+  ui_arena: 'assets/art/icons/ui_arena.png',
+  ui_coins: 'assets/art/icons/ui_coins.png',
   talisman: 'assets/art/icons/talisman.png',
 };
 /* Inline SVG markup for HTML panels (tinted by `color`). */
