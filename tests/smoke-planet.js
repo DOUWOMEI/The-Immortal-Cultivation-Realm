@@ -36,7 +36,9 @@ const report = w.eval(`(() => {
     P.flags.skyT = t;
     try {
       skyUpdate(STEP);
+      keys['d'] = (n % 40) < 30; keys['s'] = (n % 40) >= 30;   // walk in a loop, as a player would
       planetPrepare();
+      update(0.1);                                              // movement, AI, cold drain, weather effects
       const beasts = entities.filter(e => e.kind === 'monster').length;
       out.maxBeasts = Math.max(out.maxBeasts, beasts);
       out.minBeasts = Math.min(out.minBeasts, beasts);

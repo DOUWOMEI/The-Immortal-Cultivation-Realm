@@ -29,7 +29,7 @@ const code = load('js/data.js') + '\n' + load('js/icons.js') + '\n' + load('js/w
   saveGame, loadGame, clearSave, setP: v => { P = v; }, getP: () => P, rollRoot,
   SECT_TASKS, acceptTask, claimTask, recordTaskKill, taskProgress, ICON_PATHS, PROFESSIONS,
   attemptBreakthrough, breakthroughChance, migrateSave, atMaxRealm, MAX_REALM,
-  wgBiome, wgWalkable, wgHash, WG_WATER, TILE_PX, wgProvince, WG_MAINLAND, SCALE, SCALE_DERIVED, cosSector, cosRingRealm, cosSpiritMult, cosSystemSpirit, cosTravelCost, GAL, HOME, OBSERVABLE, STAR_CLASSES, SCENES };`;
+  wgBiome, wgWalkable, wgHash, WG_WATER, TILE_PX, wgProvince, WG_MAINLAND, SCALE, SCALE_DERIVED, SKY, skyEffects, skyWeather, skyTemperature, skyWind, cosSector, cosRingRealm, cosSpiritMult, cosSystemSpirit, cosTravelCost, GAL, HOME, OBSERVABLE, STAR_CLASSES, SCENES };`;
 new Function(code)();
 const A = globalThis.__api;
 const SCALE = A.SCALE;
@@ -276,6 +276,27 @@ ok(true, 'root roll stays within 1–5 elements');
     .map(f => path.relative(src, f));
   eq(han.filter(f => !/XiuXianTypes\.h$/.test(f)), [], 'no Chinese text in scaffold code except game data (element names in XiuXianTypes.h)');
   ok(!fs.existsSync(path.join(ue, '.git')), 'no nested git repository inside UE5/');
+}
+
+// ---- Weather effects on beings and the player (sky.js skyEffects) ----
+{
+  // Scan one simulated year (sampled every 2 in-game hours) for the invariants.
+  const SKY = A.SKY, DAY = SKY.DAY_SEC, STEP = DAY / 12;
+  let bad = [], minBeast = 9, maxBeast = 0, minPlayer = 9, maxPlayer = 0, coldSeen = false, storms = 0, rainy = 0, snowy = 0;
+  for (let t = 0; t < DAY * SKY.DAYS_PER_YEAR; t += STEP) {
+    const fx = A.skyEffects(t, 'grassland');
+    if (!(fx.beast > 0 && fx.beast <= 1)) bad.push('beast@' + t);
+    if (!(fx.player > 0 && fx.player <= 1)) bad.push('player@' + t);
+    minBeast = Math.min(minBeast, fx.beast); maxBeast = Math.max(maxBeast, fx.beast);
+    minPlayer = Math.min(minPlayer, fx.player); maxPlayer = Math.max(maxPlayer, fx.player);
+    if (fx.temp < 0) coldSeen = true;
+    if (fx.kind === 'storm') storms++;
+    if (fx.kind === 'rain') rainy++;
+    if (fx.kind === 'snow') snowy++;
+  }
+  ok(bad.length === 0, 'weather effects stay within bounds (' + bad.slice(0, 3).join(', ') + ')');
+  ok(coldSeen, 'the year includes sub-zero days');
+  ok(storms > 0 && rainy > 0 && snowy > 0, 'the year includes storms, rain and snow');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

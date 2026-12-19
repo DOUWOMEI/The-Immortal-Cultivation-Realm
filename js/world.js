@@ -337,13 +337,18 @@ function floater(x,y,text,color){ floaters.push({x,y,text,color,life:1}); }
 
 /* ---------- 更新 ---------- */
 let lastT = 0;
+/* Biome under the player on the planet; 'grassland' elsewhere. */
+function playerBiome(){
+  if(sceneId !== 'planet') return 'grassland';
+  return wgBiome(Math.floor(player.x / TILE_PX), Math.floor(player.y / TILE_PX));
+}
 function update(dt){
   gameTime += dt;
   // 移动
   let dx=(keys['d']?1:0)-(keys['a']?1:0), dy=(keys['s']?1:0)-(keys['w']?1:0);
   const len=Math.hypot(dx,dy);
   if(len>0 && !player.dead){
-    const spd = 150 + P.spd*0.15;
+    const spd = (150 + P.spd*0.15) * skyEffects(skyT(), playerBiome()).player;
     const ox = player.x, oy = player.y;
     player.x += dx/len*spd*dt; player.y += dy/len*spd*dt;
     if(sceneId === 'planet' && !PLANET.flying){ // on foot: slide along the coast, never into water or peaks
@@ -373,8 +378,9 @@ function update(dt){
     const d = Math.hypot(player.x-e.x, player.y-e.y);
     const aggro = P.finger.id==='shadow'? 180: 320;
     const now = skyT();
+    const fx = skyEffects(now, playerBiome());
     const active = !e.eco || ecoIsActive(e.eco.species, now);   // dens at night or in storms
-    const weatherSpeed = skyWeather(now)==='storm' ? 0.7 : skyIsPrecip(skyWeather(now)) ? 0.85 : 1;
+    const weatherSpeed = fx.beast;
     if(e.eco && e.eco.flees && d < 200 && e.stunT<=0){          // prey runs from the player
       const sp = 90*e.spd*1.4*weatherSpeed;
       if(d>0){ e.x += (e.x-player.x)/d*sp*dt; e.y += (e.y-player.y)/d*sp*dt; }

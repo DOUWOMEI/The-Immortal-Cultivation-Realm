@@ -119,6 +119,25 @@ function skyWind(t){
   return { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed, speed };
 }
 
+/* ---- Effects on living beings and on the player ----
+   One place holds every weather and season rule, so beasts and the player read the same numbers.
+   beast:  multiplier on beast movement speed (prey flees and predators chase at this rate).
+   player: multiplier on the player's walking speed.
+   Rules: storms and precipitation slow everything; cold (below 0 °C) slows both further,
+   deep cold (below -5 °C) more; strong wind slows the player.
+   There is no cold HP drain: the game has no out-of-combat HP regeneration (only pills, food,
+   inn rest and some skills), so a drain would be permanent. Cold costs movement instead. */
+function skyEffects(t, biome){
+  const kind = skyWeather(t);
+  const temp = skyTemperature(t, biome || 'grassland');
+  let beast = kind === 'storm' ? 0.7 : (skyIsPrecip(kind) ? 0.85 : 1);
+  let player = kind === 'storm' ? 0.8 : kind === 'snow' ? 0.85 : kind === 'rain' ? 0.92 : 1;
+  if(temp < 0){ beast *= 0.85; player *= 0.9; }
+  if(temp < -5){ player *= 0.9; }
+  if(skyWind(t).speed > 0.9) player *= 0.95;
+  return { kind, temp, beast, player };
+}
+
 /* Lightning flash in [0, 1]: storms only, one candidate every half second. */
 function skyLightning(t){
   if(skyWeather(t) !== 'storm') return 0;
