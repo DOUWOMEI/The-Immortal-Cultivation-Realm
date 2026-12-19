@@ -2,101 +2,118 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>仙途 · The Immortal Cultivation Realm</title>
-<link rel="stylesheet" href="css/style.css">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>修仙·三维版 — 逆天仙途（3D）</title>
+<style>
+  :root { --gold:#f5c542; --ink:#0b0f18; --panel:rgba(12,16,26,0.78); --line:rgba(245,197,66,0.45); }
+  html,body { margin:0; height:100%; overflow:hidden; background:#000; color:#f1f5f9;
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif; user-select:none; }
+  #gl { position:fixed; inset:0; width:100vw; height:100vh; display:block; cursor:grab; }
+  #gl:active { cursor:grabbing; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; backdrop-filter:blur(6px); box-shadow:0 10px 30px rgba(0,0,0,.35); }
+  #hud { position:fixed; left:16px; top:16px; width:260px; padding:12px 14px; }
+  #hud .name { display:flex; justify-content:space-between; align-items:baseline; font-size:18px; font-weight:700; }
+  #hud .name b { color:var(--gold); font-size:14px; font-weight:600; }
+  #hud .sub { font-size:12px; color:#9fb0c6; margin:4px 0 8px; }
+  .bar { height:10px; border-radius:6px; background:#1d2535; overflow:hidden; margin:5px 0 2px; position:relative; }
+  .bar > i { position:absolute; inset:0 auto 0 0; display:block; width:100%; transition:width .25s; }
+  .bar.hp > i { background:linear-gradient(90deg,#e11d48,#fb7185); }
+  .bar.mp > i { background:linear-gradient(90deg,#1d4ed8,#60a5fa); }
+  .bar span { position:absolute; inset:0; font-size:9px; line-height:10px; text-align:center; color:#fff; text-shadow:0 1px 2px #000; }
+  #hudStats { font-size:12px; color:#cbd5e1; margin-top:6px; display:flex; justify-content:space-between; }
+  #topright { position:fixed; right:16px; top:16px; text-align:right; }
+  #hudScene { display:inline-block; padding:6px 12px; font-size:13px; }
+  #hudQuest { margin-top:8px; display:inline-block; padding:8px 12px; font-size:13px; border-left:3px solid var(--gold); }
+  #toasts { position:fixed; right:16px; top:86px; display:flex; flex-direction:column; gap:8px; align-items:flex-end; pointer-events:none; max-width:360px; }
+  .toast { padding:8px 14px; border-radius:8px; background:rgba(12,16,26,.85); border:1px solid var(--line); font-size:14px; animation:tin .25s ease-out; }
+  @keyframes tin { from { transform:translateY(-6px); opacity:0; } to { transform:none; opacity:1; } }
+  #prompt { position:fixed; left:50%; bottom:124px; transform:translateX(-50%); padding:8px 16px; font-size:15px; display:none; }
+  #skillbar { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); display:flex; gap:10px; }
+  .skill { width:86px; padding:8px 6px; text-align:center; font-size:12px; border-radius:10px; }
+  .skill kbd { display:block; color:#94a3b8; font-size:11px; }
+  .skill em { display:block; font-style:normal; color:#f8fafc; font-size:13px; margin-top:2px; }
+  .skill .cdt { color:var(--gold); font-weight:700; min-height:14px; }
+  .skill.cd { opacity:.55; }
+  #help { position:fixed; left:16px; bottom:14px; font-size:12px; color:#94a3b8; text-shadow:0 1px 2px #000; }
+  #dialog { position:fixed; left:50%; bottom:190px; transform:translateX(-50%); width:min(640px,92vw); padding:18px 22px; display:none; }
+  #dialog .who { color:var(--gold); font-size:18px; font-weight:700; margin-bottom:6px; }
+  #dialog .txt { font-size:15px; line-height:1.7; min-height:44px; }
+  #dlgChoices { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  button { font:inherit; color:#f8fafc; background:#1e293b; border:1px solid var(--line); border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button:hover { background:#273549; }
+  #dlgClose { position:absolute; right:12px; top:8px; background:none; border:none; font-size:20px; color:#cbd5e1; padding:4px 8px; }
+  #panel { position:fixed; right:16px; top:86px; width:min(420px,92vw); padding:16px 18px; display:none; max-height:70vh; overflow:auto; }
+  #panel h3 { margin:0 0 6px; color:var(--gold); }
+  #panel h4 { margin:12px 0 4px; color:#cbd5e1; }
+  #panel p { margin:4px 0; font-size:13px; line-height:1.6; color:#e2e8f0; }
+  #panel ul { margin:0; padding-left:18px; font-size:13px; line-height:1.7; }
+  #panelClose { float:right; background:none; border:none; font-size:18px; color:#cbd5e1; padding:0 4px; }
+  #start { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center, rgba(20,22,44,.55), rgba(0,0,0,.92)); }
+  #start .box { width:min(560px,92vw); padding:34px 36px; text-align:center; }
+  #start h1 { margin:0; font-size:44px; color:var(--gold); letter-spacing:6px; text-shadow:0 0 22px rgba(245,197,66,.45); }
+  #start .en { color:#94a3b8; letter-spacing:4px; font-size:13px; margin-top:6px; }
+  #start p { font-size:14px; line-height:1.8; color:#cbd5e1; margin:18px 0; }
+  #start button { font-size:18px; padding:12px 40px; background:linear-gradient(180deg,#3b2a0a,#1c1405); border-color:var(--gold); color:var(--gold); }
+  #start .tech { font-size:11px; color:#64748b; margin-top:16px; }
+  @media (max-width:720px) { #hud { width:220px; } #skillbar { bottom:12px; } .skill { width:70px; } #prompt { bottom:110px; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js" } }
+</script>
 </head>
 <body>
-<div id="stage">
-  <canvas id="game" width="1280" height="720"></canvas>
+<canvas id="gl"></canvas>
 
-  <!-- HUD -->
-  <div id="hud">
-    <div class="hud-card">
-      <div class="hud-top"><span id="hud-name"></span><span id="hud-realm" class="gold"></span></div>
-      <div class="hud-sub"><span id="hud-cp"></span> · <span id="hud-stones"></span></div>
-      <div class="hud-sub" id="hud-stance"></div>
-      <div class="bar hp"><i id="bar-hp"></i><b id="hud-hp-txt"></b></div>
-      <div class="bar mp"><i id="bar-mp"></i><b id="hud-mp-txt"></b></div>
-      <div class="bar exp"><i id="bar-exp"></i><b id="hud-exp-txt"></b></div>
-    </div>
-    <div id="scene-label"></div>
-    <div id="hud-quest" class="quest"></div>
-  </div>
+<div id="hud" class="card">
+  <div class="name"><span id="hudName">—</span><b id="hudRealm"></b></div>
+  <div class="sub" id="hudStones"></div>
+  <div class="bar hp"><i id="barHp"></i><span id="hpTxt"></span></div>
+  <div class="bar mp"><i id="barMp"></i><span id="mpTxt"></span></div>
+  <div id="hudStats"><span id="expTxt"></span><span>WASD · J · 1 · E · C</span></div>
+</div>
 
-  <div id="interact-tip"></div>
-  <div id="toasts"></div>
-  <div id="skillbar"></div>
-  <div id="help">WASD 移动 · J 攻击 · Space 闪避 · Tab 锁定 · 1-4 功法 · E 互动 · I 储物 · C 角色 · M 地图 · F 炼丹 · Esc 暂停 · G 御剑 · R 升空（金丹） · N 星图（元婴）</div>
+<div id="topright">
+  <div id="hudScene" class="card"></div><br>
+  <div id="hudQuest" class="card"></div>
+</div>
 
-  <!-- 对话 -->
-  <div id="dialog" class="modal-bottom">
-    <div class="dlg-box">
-      <div id="dlg-name" class="dlg-name"></div>
-      <div id="dlg-text" class="dlg-text"></div>
-      <div id="dlg-choices" class="btns"></div>
-    </div>
-  </div>
+<div id="toasts"></div>
+<div id="prompt" class="card"></div>
 
-  <!-- 面板 -->
-  <div id="panel" class="modal">
-    <div class="panel-box">
-      <button class="close" onclick="closePanel()">✕</button>
-      <div id="panel-body"></div>
-    </div>
-  </div>
+<div id="skillbar">
+  <div class="skill card" id="skill1"><kbd>1</kbd><em>火球术</em><div class="cdt" id="skill1cd"></div></div>
+  <div class="skill card"><kbd>J</kbd><em>御剑斩</em></div>
+  <div class="skill card"><kbd>E</kbd><em>互动</em></div>
+</div>
 
-  <!-- 渡劫 -->
-  <div id="tribulation" class="modal dark">
-    <div class="trib-box"><div id="trib-text" class="trib-text"></div></div>
-  </div>
+<div id="help">拖动鼠标转动视角 · 滚轮缩放 · Shift 疾行 · Esc 关闭面板</div>
 
-  <!-- 突破演出 -->
-  <div id="cinema" class="modal dark"><div id="cinema-text" class="cinema-text"></div></div>
+<div id="dialog" class="card">
+  <button id="dlgClose" aria-label="关闭">×</button>
+  <div class="who" id="dlgName"></div>
+  <div class="txt" id="dlgText"></div>
+  <div id="dlgChoices"></div>
+</div>
 
-  <!-- 结局 -->
-  <div id="ending" class="modal dark">
-    <div class="title-box">
-      <h1 class="ending-title">飞升仙界</h1>
-      <div class="en">The Immortal Cultivation Realm — Ascension</div>
-      <div id="ending-stats" class="preview"></div>
-      <p class="hint">感谢游玩。图标均为原创 AI 生成美术，素材登记见 docs/AIGeneration/ASSET_LOG.md。</p>
-      <div class="btns"><button onclick="closeEnding();backToTitle()">返回主界面</button><button onclick="closeEnding()">继续修行</button></div>
-    </div>
-  </div>
+<div id="panel" class="card">
+  <button id="panelClose" aria-label="关闭">×</button>
+  <div id="panelBody"></div>
+</div>
 
-  <!-- 标题 / 开局 -->
-  <div id="title" class="modal title-screen">
-    <div class="title-box">
-      <h1>仙途</h1>
-      <div class="en">The Immortal Cultivation Realm</div>
-      <p class="tag-line">你被随机投入修仙界。爽文开局，逆天改命。</p>
-      <div id="preview" class="preview"></div>
-      <div class="btns">
-        <button id="btn-new">开启仙途</button>
-        <button id="btn-reroll">重新投胎</button>
-        <button id="btn-continue">继续修行</button>
-      </div>
-      <p class="hint">本版本为单机离线原型 · 对应 UE5 开发档案 v3.0-UE5</p>
-    </div>
+<div id="start">
+  <div class="box card">
+    <h1>修 仙</h1>
+    <div class="en">THE IMMORTAL CULTIVATION REALM · 3D</div>
+    <p>凡人少年，偶得仙缘。从新手村出发，历练妖兽，寻访仙门。<br>
+       本版为实时三维体验，与 2D 版共用同一套数值与剧情数据。</p>
+    <button id="btnStart">开始修行</button>
+    <div class="tech">Three.js 实时渲染 · PBR 材质 · 阴影贴图 · 程序化场景与角色</div>
   </div>
 </div>
 
-<script>
-  // 面板内按钮需要全局函数
-</script>
+<!-- 数据与引擎层（经典脚本，供 3D 模块读取全局变量） -->
 <script src="js/data.js"></script>
-<script src="js/icons.js"></script>
-<script src="js/worldscale.js"></script>
-<script src="js/worldgen.js"></script>
-<script src="js/sky.js"></script>
-<script src="js/ecosystem.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/cosmos.js"></script>
 <script src="js/engine.js"></script>
-<script src="js/world.js"></script>
-<script src="js/planet.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/main.js"></script>
+<script type="module" src="js3d/main3d.js"></script>
 </body>
 </html>

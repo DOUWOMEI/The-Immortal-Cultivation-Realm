@@ -1,11 +1,11 @@
-// Browser-level check for the planet: loads index.html in jsdom, enters the planet, and runs
+// Browser-level check for the planet: loads index-2d.html in jsdom, enters the planet, and runs
 // a full simulated year of frames (all seasons, storms, snow, night) with update, draw,
 // chunk streaming, ecology, and the sky. Fails on any uncaught error or a frame that throws.
 // Run: NODE_PATH=<dir with jsdom> node tests/smoke-planet.js   (ROOT env optional)
 const { JSDOM } = require(process.env.JSDOM_PATH || 'jsdom');
 const fs = require('fs');
 const root = (process.env.ROOT || process.cwd()).replace(/\/?$/, '') + '/';
-let html = fs.readFileSync(root + 'index.html', 'utf8');
+let html = fs.readFileSync(root + 'index-2d.html', 'utf8');
 html = html.replace(/<link[^>]*style.css[^>]*>/, '<style>' + fs.readFileSync(root + 'css/style.css', 'utf8') + '</style>');
 html = html.replace(/<script src="(js\/[^"]+)"><\/script>/g, (m, f) => '<script>' + fs.readFileSync(root + f, 'utf8') + '</script>');
 const uncaught = [];

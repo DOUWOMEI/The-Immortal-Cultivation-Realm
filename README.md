@@ -3,11 +3,11 @@
 A random-start cultivation power-fantasy RPG. You are dropped into a cultivation world with a random name, origin, spiritual root, and golden finger, and you rise from a starter village to tribulation and ascension. Numbers, realms, story, and scenes come from the full UE5 development archive (`docs/ARCHIVE_UE5.md`).
 
 ## Run
-Open `index.html` directly in a browser, or from the project directory:
+The game is the real-time 3D version (Three.js, vendored in `vendor/three/`). ES modules need an HTTP server, so run it from the project directory:
 ```
 python3 -m http.server 8000
 ```
-Then visit http://localhost:8000
+Then visit http://localhost:8000 (3D). The original 2D side-scroller is kept at http://localhost:8000/index-2d.html.
 
 ## Tests
 Headless logic tests (formulas, scene reachability, quests, breakthroughs, saves):
@@ -50,7 +50,10 @@ Village beasts → Join the sect → Sect tasks → Secret-realm dragon → Alch
 
 ## Repository Layout
 ```
-index.html           Entry point
+index.html           Entry point (3D, Three.js)
+index-2d.html        Original 2D version (kept for reference)
+js3d/                3D game: scene builder (scene3d.js) and game loop (main3d.js)
+vendor/three/        Vendored Three.js 0.170.0 (MIT)
 css/style.css        UI styling
 js/data.js           Content data (realms, roots, skills, monsters, NPCs, quests, scenes)
 js/engine.js         Engine layer (event bus, player state, karma, cultivation, combat formulas, economy, saves)

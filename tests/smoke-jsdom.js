@@ -1,10 +1,10 @@
-// Optional browser smoke test: loads index.html in jsdom and plays a short scripted session.
+// Optional browser smoke test: loads index-2d.html in jsdom and plays a short scripted session.
 // Setup (outside the repo):  mkdir /tmp/smoke && cd /tmp/smoke && npm i jsdom@24
 // Run:  node /path/to/tests/smoke-jsdom.js   (set ROOT env to the repo path, default cwd)
 const { JSDOM } = require(process.env.JSDOM_PATH || 'jsdom');
 const fs = require('fs');
 const root = (process.env.ROOT || process.cwd()).replace(/\/?$/, '') + '/';
-let html = fs.readFileSync(root + 'index.html', 'utf8');
+let html = fs.readFileSync(root + 'index-2d.html', 'utf8');
 // inline the scripts so jsdom runs them directly
 html = html.replace(/<link[^>]*style.css[^>]*>/, '<style>' + fs.readFileSync(root + 'css/style.css', 'utf8') + '</style>');
 html = html.replace(/<script src="(js\/[^"]+)"><\/script>/g, (m, f) => '<script>' + fs.readFileSync(root + f, 'utf8') + '</script>');
