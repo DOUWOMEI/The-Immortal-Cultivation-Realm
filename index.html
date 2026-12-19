@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>仙途 · The Immortal Cultivation Realm</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="720"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-card">
+      <div class="hud-top"><span id="hud-name"></span><span id="hud-realm" class="gold"></span></div>
+      <div class="hud-sub"><span id="hud-cp"></span> · <span id="hud-stones"></span></div>
+      <div class="hud-sub" id="hud-stance"></div>
+      <div class="bar hp"><i id="bar-hp"></i><b id="hud-hp-txt"></b></div>
+      <div class="bar mp"><i id="bar-mp"></i><b id="hud-mp-txt"></b></div>
+      <div class="bar exp"><i id="bar-exp"></i><b id="hud-exp-txt"></b></div>
+    </div>
+    <div id="scene-label"></div>
+    <div id="hud-quest" class="quest"></div>
+  </div>
+
+  <div id="interact-tip"></div>
+  <div id="toasts"></div>
+  <div id="skillbar"></div>
+  <div id="help">WASD 移动 · J 攻击 · Space 闪避 · Tab 锁定 · 1-4 功法 · E 互动 · I 储物 · C 角色 · M 地图 · F 炼丹 · Esc 暂停 · G 御剑 · R 升空（金丹） · N 星图（元婴）</div>
+
+  <!-- 对话 -->
+  <div id="dialog" class="modal-bottom">
+    <div class="dlg-box">
+      <div id="dlg-name" class="dlg-name"></div>
+      <div id="dlg-text" class="dlg-text"></div>
+      <div id="dlg-choices" class="btns"></div>
+    </div>
+  </div>
+
+  <!-- 面板 -->
+  <div id="panel" class="modal">
+    <div class="panel-box">
+      <button class="close" onclick="closePanel()">✕</button>
+      <div id="panel-body"></div>
+    </div>
+  </div>
+
+  <!-- 渡劫 -->
+  <div id="tribulation" class="modal dark">
+    <div class="trib-box"><div id="trib-text" class="trib-text"></div></div>
+  </div>
+
+  <!-- 突破演出 -->
+  <div id="cinema" class="modal dark"><div id="cinema-text" class="cinema-text"></div></div>
+
+  <!-- 结局 -->
+  <div id="ending" class="modal dark">
+    <div class="title-box">
+      <h1 class="ending-title">飞升仙界</h1>
+      <div class="en">The Immortal Cultivation Realm — Ascension</div>
+      <div id="ending-stats" class="preview"></div>
+      <p class="hint">感谢游玩。图标由 game-icons.net 提供（CC BY 3.0），详见 CREDITS.md。</p>
+      <div class="btns"><button onclick="closeEnding();backToTitle()">返回主界面</button><button onclick="closeEnding()">继续修行</button></div>
+    </div>
+  </div>
+
+  <!-- 标题 / 开局 -->
+  <div id="title" class="modal title-screen">
+    <div class="title-box">
+      <h1>仙途</h1>
+      <div class="en">The Immortal Cultivation Realm</div>
+      <p class="tag-line">你被随机投入修仙界。爽文开局，逆天改命。</p>
+      <div id="preview" class="preview"></div>
+      <div class="btns">
+        <button id="btn-new">开启仙途</button>
+        <button id="btn-reroll">重新投胎</button>
+        <button id="btn-continue">继续修行</button>
+      </div>
+      <p class="hint">本版本为单机离线原型 · 对应 UE5 开发档案 v3.0-UE5</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 面板内按钮需要全局函数
+</script>
+<script src="js/data.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/worldgen.js"></script>
+<script src="js/cosmos.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/world.js"></script>
+<script src="js/planet.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

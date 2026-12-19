@@ -1,0 +1,16 @@
+# Unreal Engine generated output. Never commit these.
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+*.sln
+*.suo
+*.VC.db
+*.VC.opendb
+*.user
+*.sdf
+*.ipch
+Build/
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
