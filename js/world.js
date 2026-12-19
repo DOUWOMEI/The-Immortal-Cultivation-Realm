@@ -19,6 +19,8 @@ let mouse = {x:0,y:0,down:false};
 let lockTarget = null;
 let gameTime = 0;
 let shake = 0;
+let hitStop = 0;        // seconds of frozen enemies on heavy impacts
+const castRings = [];   // spell-cast rings: {x,y,color,t,life}
 
 function sceneDef(){ return SCENES[sceneId]; }
 
@@ -104,6 +106,8 @@ function collide(e){
 
 /* ---------- 输入 ---------- */
 window.addEventListener('keydown', e=>{
+  audioUnlock();
+  if(e.key === 'F9'){ e.preventDefault(); toast(audioToggleMute() ? '已静音' : '已开启音效'); return; }
   keys[e.key.toLowerCase()] = true;
   if([' ','arrowup','arrowdown'].includes(e.key.toLowerCase())) e.preventDefault();
   handleKey(e.key.toLowerCase());
@@ -113,7 +117,7 @@ canvas.addEventListener('mousemove', e=>{
   const r = canvas.getBoundingClientRect();
   mouse.x = (e.clientX-r.left)*(W/r.width); mouse.y=(e.clientY-r.top)*(H/r.height);
 });
-canvas.addEventListener('mousedown', ()=>{ mouse.down=true; tryAttack(); });
+canvas.addEventListener('mousedown', ()=>{ audioUnlock(); mouse.down=true; tryAttack(); });
 window.addEventListener('mouseup', ()=>{ mouse.down=false; });
 
 function handleKey(k){
@@ -176,6 +180,7 @@ function useSkill(idx){
     const h = Math.round(P.maxHp*sk.heal); P.hp=Math.min(P.maxHp,P.hp+h);
     floater(player.x, player.y-30, `+${h}`, '#4ade80'); toast(`回春术 +${h} 气血`);
     burst(player.x, player.y, '#4ade80', 16);
+    castRings.push({x:player.x, y:player.y, color:'#4ade80', t:0, life:0.6}); sfx('heal');
   } else if(sid==='dodge'){ tryDodge(); return; }
   else {
     const t = lockTarget && lockTarget.hp>0 ? lockTarget : nearestMonster(sk.range+60);
@@ -187,7 +192,8 @@ function useSkill(idx){
     if(sk.slow) t.slowT = sk.slow;
     if(sid==='thunder') t.stunT = 1.2;
     burst(t.x, t.y, ELEMENT_COLOR[sk.el]||'#fff', 14);
-    sfx('skill');
+    castRings.push({x:player.x, y:player.y, color:ELEMENT_COLOR[sk.el]||'#fff', t:0, life:0.5});
+    sfx('cast', sk.el);
   }
   updateHUD();
 }
@@ -203,6 +209,11 @@ function tryDodge(){
   burst(player.x, player.y, '#a78bfa', 8);
   sfx('dash');
 }
+/* A beast notices the player: it roars once per fight. */
+function startFight(m){
+  m.engaged = true;
+  sfx('roar', m.id);
+}
 function hurtMonster(m, dmg, crit){
   if(m.duel){ // 演武对手：不计入击杀、不掉落
     m.hp -= dmg; m.hurtT=0.15;
@@ -210,15 +221,23 @@ function hurtMonster(m, dmg, crit){
     if(m.hp<=0) duelWon(m);
     return;
   }
-  m.hp -= dmg; m.hurtT=0.15; m.state='chase';
+  m.hp -= dmg; m.hurtT=0.15;
+  if(m.state!=='chase' && !m.engaged) startFight(m);
+  m.state='chase';
   floater(m.x, m.y-28, (crit?'暴击 ':'')+dmg, crit?'#facc15':'#fff');
   burst(m.x, m.y, '#ef4444', crit?12:6);
   if(m.hp<=0) killMonster(m);
-  else sfx('hit');
+  else {
+    // Metal on armour rings; flesh thuds. Crits add a hit-stop so the blow lands.
+    if(m.eco && m.eco.armored) sfx('clang'); else sfx(crit ? 'crit' : 'hit');
+    if(crit){ hitStop = Math.max(hitStop, 0.05); shake = Math.max(shake, 5); }
+  }
 }
 function killMonster(m){
   m.hp=0; m.dead=true;
   P.kills++;
+  ecoRecordDeath(m.eco);
+  hitStop = Math.max(hitStop, 0.07);
   gainExp(m.exp, `击败${m.name}`);
   const st = m.stones[0]+Math.floor(Math.random()*(m.stones[1]-m.stones[0]));
   addStones(st); toast(`+${st} 灵石`);
@@ -237,6 +256,8 @@ function hurtPlayer(dmg, from){
   if(player.dashT>0) return; // 无敌帧
   dmg = Math.max(1, Math.round(dmg - P.def*0.3));
   P.hp -= dmg; player.hurtT=0.2; shake=3;
+  hitStop = Math.max(hitStop, dmg > P.maxHp*0.08 ? 0.06 : 0.03);
+  sfx(from && from.kind==='monster' ? 'bite' : 'hurt');
   floater(player.x, player.y-30, `-${dmg}`, '#ef4444');
   burst(player.x, player.y, '#ef4444', 6);
   if(P.hp<=0){
@@ -347,13 +368,22 @@ function update(dt){
     if(e.kind!=='monster'||e.hp<=0) return;
     e.atkCd=Math.max(0,e.atkCd-dt); e.hurtT=Math.max(0,e.hurtT-dt);
     if(e.slowT>0) e.slowT-=dt; if(e.stunT>0) e.stunT-=dt;
+    if(hitStop>0) return;   // enemies freeze during impact frames
     const ox = e.x, oy = e.y;
     const d = Math.hypot(player.x-e.x, player.y-e.y);
     const aggro = P.finger.id==='shadow'? 180: 320;
-    if(e.stunT<=0 && d<aggro){
-      const sp = 90*e.spd*(e.slowT>0?0.5:1);
+    const now = skyT();
+    const active = !e.eco || ecoIsActive(e.eco.species, now);   // dens at night or in storms
+    const weatherSpeed = skyWeather(now)==='storm' ? 0.7 : skyIsPrecip(skyWeather(now)) ? 0.85 : 1;
+    if(e.eco && e.eco.flees && d < 200 && e.stunT<=0){          // prey runs from the player
+      const sp = 90*e.spd*1.4*weatherSpeed;
+      if(d>0){ e.x += (e.x-player.x)/d*sp*dt; e.y += (e.y-player.y)/d*sp*dt; }
+    } else if(e.stunT<=0 && d<aggro && active){
+      if(!e.engaged) startFight(e);
+      const sp = 90*e.spd*(e.slowT>0?0.5:1)*weatherSpeed;
       if(d>50){ e.x += (player.x-e.x)/d*sp*dt; e.y += (player.y-e.y)/d*sp*dt; }
       else if(e.atkCd<=0){ e.atkCd=1.0; hurtPlayer(Math.round(e.atk*0.8), e); }
+    } else if(e.engaged && d > aggro*1.5){ e.engaged = false;
     } else if(d>500){
       // 回巢
       e.x += (e.home.x-e.x)*0.5*dt; e.y += (e.home.y-e.y)*0.5*dt;
@@ -365,6 +395,9 @@ function update(dt){
   entities = entities.filter(e=>!(e.kind==='monster'&&e.dead));
   // 粒子
   particles.forEach(p=>{ p.x+=p.vx*dt; p.y+=p.vy*dt; p.life-=dt; });
+  castRings.forEach(r=>{ r.t+=dt; });
+  for(let i=castRings.length-1;i>=0;i--) if(castRings[i].t>=castRings[i].life) castRings.splice(i,1);
+  if(hitStop>0) hitStop=Math.max(0,hitStop-dt);
   particles = particles.filter(p=>p.life>0);
   floaters.forEach(f=>{ f.y-=30*dt; f.life-=dt; });
   floaters = floaters.filter(f=>f.life>0);
@@ -440,6 +473,9 @@ function draw(){
     ctx.font='11px sans-serif'; ctx.fillStyle='#fff'; ctx.fillText(P.name, player.x, player.y-26);
     if(player.dashT>0){ ctx.strokeStyle='#a78bfa'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(player.x,player.y,player.r+8,0,7); ctx.stroke(); }
   }
+  // 施法光环
+  castRings.forEach(r=>{ const k=r.t/r.life; ctx.strokeStyle=r.color; ctx.globalAlpha=1-k; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(r.x,r.y,18+k*70,0,7); ctx.stroke(); });
+  ctx.globalAlpha=1;
   // 粒子
   particles.forEach(p=>{
     ctx.globalAlpha = Math.max(0,p.life*2);
@@ -451,6 +487,14 @@ function draw(){
   floaters.forEach(f=>{ ctx.globalAlpha=Math.max(0,f.life); ctx.fillStyle=f.color; ctx.fillText(f.text,f.x,f.y); });
   ctx.globalAlpha=1;
   ctx.restore();
+  // Screen space: sky, weather, and the hurt vignette.
+  if(sceneId === 'planet') skyDraw(ctx);
+  if(player.hurtT>0){
+    const a = Math.min(1, player.hurtT/0.2)*0.45;
+    const g = ctx.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,H*0.85);
+    g.addColorStop(0,'rgba(180,0,0,0)'); g.addColorStop(1,`rgba(180,0,0,${a.toFixed(3)})`);
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  }
   ctx.restore();
 }
 
@@ -459,6 +503,8 @@ function loop(t){
   const dt = Math.min(0.05, (t-lastT)/1000||0.016); lastT=t;
   if(!P) return; // title screen: nothing to simulate or draw yet
   try{
+    skyUpdate(dt);          // the clock runs in every scene
+    audioAmbience(skyT());
     if(COSMOS.mode){ cosFrame(); return; }
     if(sceneId === 'planet'){
       planetPrepare();

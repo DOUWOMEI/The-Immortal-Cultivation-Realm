@@ -22,7 +22,7 @@ global.addEventListener = () => {};
 global.canvas = null;
 
 // Load data + engine in one scope so `let P` is shared.
-const code = load('js/data.js') + '\n' + load('js/icons.js') + '\n' + load('js/worldscale.js') + '\n' + load('js/worldgen.js') + '\n' + load('js/cosmos.js') + '\n' + load('js/engine.js') + `
+const code = load('js/data.js') + '\n' + load('js/icons.js') + '\n' + load('js/worldscale.js') + '\n' + load('js/worldgen.js') + '\n' + load('js/sky.js') + '\n' + load('js/ecosystem.js') + '\n' + load('js/cosmos.js') + '\n' + load('js/engine.js') + `
 ;globalThis.__api = { REALMS, SCENES, QUESTS, NPCS, MONSTERS, SKILLS, ITEMS, ROOT_QUALITY, GOLDEN_FINGERS,
   combatPower, attrsFromCP, expNeed, wuxingMult, calcDamage, realmLabel, profLevel,
   newPlayer, recalcAttrs, gainExp, doBreakthrough, questProgress, addItem, removeItem,

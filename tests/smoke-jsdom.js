@@ -13,7 +13,7 @@ const dom = new JSDOM(html, {
   runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/',
   beforeParse(w) {
     w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, {
-      get: (t, k) => (k in t ? t[k] : (k === 'createImageData' ? (w2, h2) => ({ width: w2, height: h2, data: new Uint8ClampedArray(w2 * h2 * 4) }) : (typeof k === 'string' && /^(fillText|fillRect|beginPath|arc|fill|stroke|moveTo|lineTo|save|restore|translate|strokeRect|clearRect|putImageData|drawImage|closePath|rect|clip|quadraticCurveTo|bezierCurveTo|scale|rotate|setTransform|setLineDash)$/.test(k) ? () => {} : undefined))),
+      get: (t, k) => (k in t ? t[k] : (k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : k === 'createImageData' ? (w2, h2) => ({ width: w2, height: h2, data: new Uint8ClampedArray(w2 * h2 * 4) }) : (typeof k === 'string' && /^(fillText|fillRect|beginPath|arc|fill|stroke|moveTo|lineTo|save|restore|translate|strokeRect|clearRect|putImageData|drawImage|closePath|rect|clip|quadraticCurveTo|bezierCurveTo|scale|rotate|setTransform|setLineDash)$/.test(k) ? () => {} : undefined))),
       set: (t, k, v) => { t[k] = v; return true; }
     });
 
