@@ -44,7 +44,7 @@ MAP = {
     # ---- monsters ----
     'mon_wolf': 'lorc/wolf-head', 'mon_boar': 'caro-asercion/boar',
     'mon_snake': 'delapouite/snake-spiral', 'mon_tiger': 'delapouite/tiger-head',
-    'mon_fox': 'lorc/fox-head', 'mon_dragon': 'faithtoken/dragon-head',
+    'mon_fox': 'lorc/fox-head', 'mon_hare': 'delapouite/rabbit', 'mon_dragon': 'faithtoken/dragon-head',
     'mon_phoenix': 'lorc/feathered-wing',
     # ---- NPCs ----
     'npc_elder': 'delapouite/wizard-face', 'npc_shop': 'delapouite/gold-stack',

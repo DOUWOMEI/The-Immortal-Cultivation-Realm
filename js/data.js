@@ -157,6 +157,7 @@ const SECT_TASKS = [
 
 /* ---------- 怪物 ---------- */
 const MONSTERS = [
+  { id:'hare',   name:'灵兔',   icon:'mon_hare', realm:0, stage:0, hp:0.35, atk:0.25, exp:8,   stones:[1,4],   drops:[['herb_low',0.6]], el:'木', spd:1.3 },
   { id:'wolf',   name:'青狼',   icon:'mon_wolf', realm:0, stage:2, hp:1.0, atk:0.9, exp:25,  stones:[5,15],  drops:[['herb_low',0.5],['beast_core',0.08]], el:'木', spd:1.15 },
   { id:'boar',   name:'铁鬃猪', icon:'mon_boar', realm:0, stage:4, hp:1.4, atk:0.8, exp:35,  stones:[8,20],  drops:[['herb_low',0.4],['ore_low',0.3]], el:'土', spd:0.9 },
   { id:'snake',  name:'青鳞蟒', icon:'mon_snake', realm:0, stage:7, hp:1.1, atk:1.1, exp:60,  stones:[15,35], drops:[['herb_mid',0.3],['beast_core',0.15]], el:'水', spd:1.0 },
