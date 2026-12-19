@@ -123,8 +123,10 @@ function calcDamage(attacker, defender, skillEl){
   const cpD = combatPower(defender.realm||0, defender.stage||0);
   const realmSuppression = cpA>=cpD ? 1.3 : 0.7; // 境界压制
   const wux = wuxingMult(skillEl||attacker.el, defender.el);
-  let dmg = attacker.atk * realmSuppression * wux;
-  dmg = Math.max(1, dmg - defender.def*0.4);
+  const raw = attacker.atk * realmSuppression * wux;
+  // Defense can absorb at most 60% of a hit, so no attack collapses to 1 damage.
+  const absorbed = Math.min(raw*0.6, defender.def*0.4);
+  let dmg = Math.max(1, raw - absorbed);
   let crit = false;
   const critRate = (attacker.isPlayer && P.finger.id==='thunder' ? 0.15 : 0.05);
   if(Math.random()<critRate){ dmg*=2; crit=true; }

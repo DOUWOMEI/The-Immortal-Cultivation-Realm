@@ -55,5 +55,5 @@ window.addEventListener('DOMContentLoaded', ()=>{
   $('btn-new').onclick = startNewGame;
   $('btn-reroll').onclick = rollNewCharacter;
   $('title').style.display='flex';
-  requestAnimationFrame(loop);
+  requestAnimationFrame(loop); // loop() reschedules itself; guarded until P exists
 });

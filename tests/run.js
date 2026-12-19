@@ -77,6 +77,12 @@ eq([A.getP().realm, A.getP().stage], [1,3], 'stage counter advances within a rea
 eq(A.realmLabel(1,3), '筑基大圆满', 'realm label');
 eq(A.expNeed(0,0), 90, 'first-stage experience need');
 
+// --- Damage: no attack collapses to 1 against a tough defender ---
+const weak = A.calcDamage({atk:23,realm:0,stage:0,el:'火'}, {atk:0,def:500,realm:1,stage:0,el:'金'}, '金');
+ok(weak.dmg > 1, 'heavy defense still lets a normal attack deal damage (got '+weak.dmg+')');
+const strong = A.calcDamage({atk:100,realm:0,stage:0,el:'火'}, {atk:0,def:0,realm:0,stage:0,el:'土'}, '土');
+ok(strong.dmg >= 100, 'undefended hit deals full attack');
+
 // --- Sect tasks ---
 A.setP(A.newPlayer('测试','山村孤儿',{qualityIdx:1,elements:['火'],strengths:[5]},A.GOLDEN_FINGERS[0]));
 A.recalcAttrs();

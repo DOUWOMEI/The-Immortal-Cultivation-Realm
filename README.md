@@ -14,6 +14,10 @@ Headless logic tests (formulas, scene reachability, quests, breakthroughs, saves
 ```
 node tests/run.js
 ```
+Optional browser smoke test (loads the page in jsdom and plays a scripted session; see the file header for setup):
+```
+node tests/smoke-jsdom.js
+```
 
 ## Controls
 | Key | Action |

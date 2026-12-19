@@ -278,8 +278,11 @@ function tryTribulation(){
 let duelOpp = null; // 同一时间只允许一场演武
 function tryTournament(){
   if(duelOpp && duelOpp.hp>0){ toast('演武对手仍在场上！'); return; }
+  // Rival scaled to the player's own power (90%), so a duel is winnable at any stage.
   const opp = makeMonster(MONSTERS[3], player.x+120, player.y);
-  opp.name='演武对手'; opp.duel=true; opp.hp=Math.round(P.maxHp*0.6); opp.maxHp=opp.hp;
+  const a = attrsFromCP(Math.max(10, Math.round(P.cp*0.9)));
+  opp.name='演武对手'; opp.duel=true; opp.realm=P.realm; opp.stage=P.stage;
+  opp.hp=a.hp; opp.maxHp=a.hp; opp.atk=a.atk; opp.def=Math.round(a.def*0.8);
   opp.stunT=0; opp.spd=0.8;
   entities.push(opp); duelOpp = opp;
   toast('⚔️ 演武挑战开始！击败对手！');
@@ -424,8 +427,11 @@ function draw(){
 }
 
 function loop(t){
+  requestAnimationFrame(loop); // always reschedule, even if this frame throws
   const dt = Math.min(0.05, (t-lastT)/1000||0.016); lastT=t;
-  if(!isPanelOpen()) update(dt);
-  draw();
-  requestAnimationFrame(loop);
+  if(!P) return; // title screen: nothing to simulate or draw yet
+  try{
+    if(!isPanelOpen()) update(dt);
+    draw();
+  }catch(e){ console.error('frame error', e); }
 }
