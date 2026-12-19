@@ -1,18 +1,20 @@
+(function () {
+'use strict';
 /* ============================================================
    3D 场景构建（Three.js）：地形、天空、建筑、植被、角色与妖兽
    全部为程序化生成，不依赖外部模型或贴图文件。
    1 单位 = 1 米。
    ============================================================ */
-import * as THREE from 'three';
+const THREE = window.THREE;
 
 /* ---------- 随机数与噪声 ---------- */
-export function rng(seed) {
+function rng(seed) {
   let s = seed >>> 0;
   return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 }
 
 // 2D 梯度噪声（Perlin 风格），输出约 [-1, 1]
-export function makeNoise(seed) {
+function makeNoise(seed) {
   const r = rng(seed);
   const perm = Array.from({ length: 256 }, (_, i) => i);
   for (let i = 255; i > 0; i--) {
@@ -38,7 +40,7 @@ export function makeNoise(seed) {
 const noise = makeNoise(20261219);
 
 /* 地面高度：中央广场平整，外围起伏 */
-export function groundHeight(x, z, flatRadius = 18) {
+function groundHeight(x, z, flatRadius = 18) {
   const d = Math.hypot(x, z);
   const flat = Math.min(1, Math.max(0, (d - flatRadius) / 30));
   const hills = (noise(x * 0.025, z * 0.025) * 2.2 + noise(x * 0.07, z * 0.07) * 0.5);
@@ -47,14 +49,14 @@ export function groundHeight(x, z, flatRadius = 18) {
 
 /* ---------- 材质缓存 ---------- */
 const matCache = new Map();
-export function mat(color, opts = {}) {
+function mat(color, opts = {}) {
   const key = color + JSON.stringify(opts);
   if (!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0.02, ...opts }));
   return matCache.get(key);
 }
 
 /* ---------- 天空穹顶（渐变 + 太阳光晕） ---------- */
-export function makeSky(sunDir) {
+function makeSky(sunDir) {
   const geo = new THREE.SphereGeometry(500, 32, 16);
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
@@ -80,7 +82,7 @@ export function makeSky(sunDir) {
 }
 
 /* ---------- 地面（顶点着色 + 起伏） ---------- */
-export function makeGround(W, H, colors) {
+function makeGround(W, H, colors) {
   const seg = 140;
   const geo = new THREE.PlaneGeometry(W, H, seg, Math.round(seg * H / W));
   geo.rotateX(-Math.PI / 2);
@@ -106,7 +108,7 @@ export function makeGround(W, H, colors) {
 }
 
 /* ---------- 草丛（实例化，性能友好） ---------- */
-export function makeGrass(count, W, H, seed = 7) {
+function makeGrass(count, W, H, seed = 7) {
   const r = rng(seed);
   const geo = new THREE.ConeGeometry(0.09, 0.55, 3, 1);
   geo.translate(0, 0.27, 0);
@@ -131,13 +133,13 @@ export function makeGrass(count, W, H, seed = 7) {
 }
 
 /* ---------- 碰撞体登记 ---------- */
-export class World3D {
+class World3D {
   constructor(root) { this.root = root; this.colliders = []; }
   addCollider(x, z, r) { this.colliders.push({ x, z, r }); }
 }
 
 /* ---------- 房屋（墙体 + 金字塔屋顶 + 发光窗户） ---------- */
-export function addHouse(world, x, z, { w = 6, d = 5, h = 3.2, wall = 0xd9c9a3, roof = 0x3b4a5e, rot = 0, lit = true } = {}) {
+function addHouse(world, x, z, { w = 6, d = 5, h = 3.2, wall = 0xd9c9a3, roof = 0x3b4a5e, rot = 0, lit = true } = {}) {
   const g = new THREE.Group();
   const base = groundHeight(x, z);
   g.position.set(x, base, z);
@@ -168,7 +170,7 @@ export function addHouse(world, x, z, { w = 6, d = 5, h = 3.2, wall = 0xd9c9a3, 
 }
 
 /* ---------- 树（低多边形球冠 + 树干） ---------- */
-export function addTree(world, x, z, s = 1, seed = 0) {
+function addTree(world, x, z, s = 1, seed = 0) {
   const r = rng(seed + 1);
   const g = new THREE.Group();
   g.position.set(x, groundHeight(x, z), z);
@@ -188,7 +190,7 @@ export function addTree(world, x, z, s = 1, seed = 0) {
 }
 
 /* ---------- 岩石 ---------- */
-export function addRock(world, x, z, s = 1, seed = 0) {
+function addRock(world, x, z, s = 1, seed = 0) {
   const r = rng(seed + 9);
   const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.9 * s, 0), mat(0x6e6a64, { flatShading: true, roughness: 0.95 }));
   m.position.set(x, groundHeight(x, z) + 0.35 * s, z);
@@ -200,7 +202,7 @@ export function addRock(world, x, z, s = 1, seed = 0) {
 }
 
 /* ---------- 石灯（发光 + 点光源） ---------- */
-export function addLantern(world, x, z, pointLights = true) {
+function addLantern(world, x, z, pointLights = true) {
   const g = new THREE.Group();
   g.position.set(x, groundHeight(x, z), z);
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 2.6, 10), mat(0x4b4a48, { roughness: 0.7 }));
@@ -219,7 +221,7 @@ export function addLantern(world, x, z, pointLights = true) {
 }
 
 /* ---------- 传送阵（发光环 + 竖光柱） ---------- */
-export function addPortal(world, x, z, color = 0x38bdf8) {
+function addPortal(world, x, z, color = 0x38bdf8) {
   const g = new THREE.Group();
   g.position.set(x, groundHeight(x, z) + 0.05, z);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.12, 12, 48), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2.2 }));
@@ -237,7 +239,7 @@ export function addPortal(world, x, z, color = 0x38bdf8) {
 }
 
 /* ---------- 木桩 / 练功假人 ---------- */
-export function addDummy(world, x, z) {
+function addDummy(world, x, z) {
   const g = new THREE.Group();
   g.position.set(x, groundHeight(x, z), z);
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 2.2, 10), mat(0x6b4a2b, { roughness: 0.9 }));
@@ -254,7 +256,7 @@ export function addDummy(world, x, z) {
 }
 
 /* ---------- 木栅栏（练武场围栏） ---------- */
-export function addFenceRing(world, cx, cz, radius, segments = 56, gaps = []) {
+function addFenceRing(world, cx, cz, radius, segments = 56, gaps = []) {
   for (let i = 0; i < segments; i++) {
     const a = (i / segments) * Math.PI * 2;
     const x = cx + Math.cos(a) * radius, z = cz + Math.sin(a) * radius;
@@ -273,7 +275,7 @@ export function addFenceRing(world, cx, cz, radius, segments = 56, gaps = []) {
 }
 
 /* ---------- 草地光尘（上升的萤火） ---------- */
-export function makeEmbers(count, color = 0xffd27a) {
+function makeEmbers(count, color = 0xffd27a) {
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(count * 3);
   const r = rng(99);
@@ -287,7 +289,7 @@ export function makeEmbers(count, color = 0xffd27a) {
 }
 
 /* ---------- 文字标签（精灵，始终面向相机） ---------- */
-export function makeLabel(text, { color = '#f5f5f5', bg = 'rgba(8,10,16,0.62)', size = 2.2 } = {}) {
+function makeLabel(text, { color = '#f5f5f5', bg = 'rgba(8,10,16,0.62)', size = 2.2 } = {}) {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 128;
   const x = c.getContext('2d');
@@ -305,14 +307,14 @@ export function makeLabel(text, { color = '#f5f5f5', bg = 'rgba(8,10,16,0.62)', 
 }
 
 /* ---------- 伤害数字（短暂显示后消失） ---------- */
-export function makeDamageText(text, color = '#ffd27a') {
+function makeDamageText(text, color = '#ffd27a') {
   const s = makeLabel(text, { color, bg: 'rgba(0,0,0,0)', size: 1.4 });
   s.material.depthTest = false;
   return s;
 }
 
 /* ---------- 角色（程序化人形，原点在脚底） ---------- */
-export function makeFigure({ robe = 0x2b3a67, accent = 0xd4af37, hair = 0x101014, skin = 0xe6bf98, scale = 1, sword = false } = {}) {
+function makeFigure({ robe = 0x2b3a67, accent = 0xd4af37, hair = 0x101014, skin = 0xe6bf98, scale = 1, sword = false } = {}) {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -381,7 +383,7 @@ export function makeFigure({ robe = 0x2b3a67, accent = 0xd4af37, hair = 0x101014
 
 /* ---------- 妖兽（按属性着色，按境界放大） ---------- */
 const ELEMENT_COLOR = { '木': 0x4caf50, '土': 0x9c7a4a, '水': 0x3fa9d6, '火': 0xe65a3a, '金': 0xe0c060 };
-export function makeBeast(monster) {
+function makeBeast(monster) {
   const col = ELEMENT_COLOR[monster.el] || 0x888888;
   const scale = 0.75 + monster.realm * 0.35 + (monster.boss ? 0.5 : 0);
   const root = new THREE.Group();
@@ -417,8 +419,11 @@ export function makeBeast(monster) {
 }
 
 /* ---------- 引导光环（脚下，随属性着色） ---------- */
-export function makeAura(color, radius = 0.9) {
+function makeAura(color, radius = 0.9) {
   const m = new THREE.Mesh(new THREE.RingGeometry(radius * 0.82, radius, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   m.rotation.x = -Math.PI / 2; m.position.y = 0.04;
   return m;
 }
+
+window.SC = { rng, makeNoise, groundHeight, mat, makeSky, makeGround, makeGrass, World3D, addHouse, addTree, addRock, addLantern, addPortal, addDummy, addFenceRing, makeEmbers, makeLabel, makeDamageText, makeFigure, makeBeast, makeAura };
+})();

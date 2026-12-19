@@ -57,9 +57,6 @@
   #start .tech { font-size:11px; color:#64748b; margin-top:16px; }
   @media (max-width:720px) { #hud { width:220px; } #skillbar { bottom:12px; } .skill { width:70px; } #prompt { bottom:110px; } }
 </style>
-<script type="importmap">
-{ "imports": { "three": "./vendor/three/three.module.js" } }
-</script>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -112,8 +109,10 @@
 </div>
 
 <!-- 数据与引擎层（经典脚本，供 3D 模块读取全局变量） -->
+<script src="vendor/three/three.js"></script>
 <script src="js/data.js"></script>
 <script src="js/engine.js"></script>
-<script type="module" src="js3d/main3d.js"></script>
+<script src="js3d/scene3d.js"></script>
+<script src="js3d/main3d.js"></script>
 </body>
 </html>
