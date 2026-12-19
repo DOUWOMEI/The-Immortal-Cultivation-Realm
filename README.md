@@ -45,7 +45,7 @@ Village beasts → Join the sect → Sect tasks → Secret-realm dragon → Alch
 - **Golden fingers:** 8 possible traits, one randomly granted at start.
 - **Karma and alignment:** kills and deeds shift the player toward righteous or demonic alignment.
 - **Saves:** stored in browser local storage, autosaved every 2 seconds.
-- **Endless planet:** the planet is generated procedurally from a fixed seed, in 24×24-tile chunks, with oceans covering about 60% of the surface. Beasts spawn by biome. See `docs/WORLD_SCALE.md`.
+- **Mainland and Endless Sea:** one procedurally generated continent of about 88 km² (ten times the previous mainland's measured 8.8 km²), with six provinces, surrounded by an unbounded sea. The world streams in 24×24-tile chunks from a fixed seed. Beasts spawn by biome. Sizes and sources are in `js/worldscale.js` and `docs/WORLD_SCALE.md`.
 - **Nine-Heaven Star River:** a 64×64-sector galaxy in nine rings. Spiritual density rises toward the centre (×1.0 at the rim, ×2.2 at the centre), and experience gains scale with the current system's density.
 
 ## Repository Layout
@@ -56,7 +56,8 @@ js/data.js           Content data (realms, roots, skills, monsters, NPCs, quests
 js/engine.js         Engine layer (event bus, player state, karma, cultivation, combat formulas, economy, saves)
 js/world.js          World layer (scenes, entities, collision, input, rendering)
 js/ui.js             UI layer (HUD, panels, dialogue, task board, tribulation sequence, sound)
-js/worldgen.js      Seeded terrain noise and biome classification for the endless planet
+js/worldscale.js    Real-world reference figures and the game's scale targets (single source)
+js/worldgen.js      Seeded mainland coastline, terrain noise, and biome classification
 js/planet.js        Planet scene: chunk streaming, beasts per biome, flight, ascent
 js/cosmos.js        Galaxy generator, star systems, orbit view, star map, interstellar travel
 js/icons.js         Generated game-icon set (CC BY 3.0, see CREDITS.md)
@@ -72,7 +73,7 @@ tools/build_ue5_scaffold.py  Generates the UE5 scaffold from the archive
 - [x] MVP: starter village + training ground + experience-based leveling
 - [x] Core loop: cave, market, alchemy room, inventory, saves
 - [x] Payoff: breakthrough and tribulation presentation (prototype)
-- [x] Endless planet with biomes, flight by realm, orbit, and star-map travel (prototype)
+- [x] Mainland (88 km²) in an Endless Sea, with biomes, flight by realm, orbit, and star-map travel (prototype)
 - [ ] Content expansion: secret realms, tournament, more scenes and monsters
 - [x] UE5 project scaffold generated from the archive (not yet compiled in the editor)
 - [ ] UE5 3A migration (Lumen / Nanite / World Partition)

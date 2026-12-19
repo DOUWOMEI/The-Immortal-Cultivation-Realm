@@ -15,8 +15,9 @@ function enterPlanet(){
   sceneId = 'planet'; duelOpp = null;
   if(first){
     const saved = P.flags.planetPos;
-    if(saved){ player.x = saved[0]; player.y = saved[1]; }
-    else { const s = planetFindLand(60, 60); player.x = s[0]; player.y = s[1]; }
+    // Saves from before the mainland existed may store a position now in the sea: re-anchor them.
+    if(saved && wgWalkable(saved[0], saved[1])){ player.x = saved[0]; player.y = saved[1]; }
+    else { const s = planetFindLand(0, 0); player.x = s[0]; player.y = s[1]; }
     cam.x = player.x - W/2; cam.y = player.y - H/2;
     PLANET.chunks.clear(); PLANET.flying = false;
     Bus.emit('Event.Scene.Changed', {scene:'planet'});
@@ -93,7 +94,9 @@ function planetStatusText(){
   const [tx, ty] = wgTileAt(player.x, player.y);
   const b = wgBiome(tx, ty);
   const km = v => (v * TILE_M / TILE_PX / 1000).toFixed(1);
-  return `${P.location && P.location.sysId==='HOME' ? '青云星' : '大地'} · ${WG_NAMES[b]} · 东 ${km(player.x)} km / 南 ${km(player.y)} km · ${PLANET.flying ? '御剑飞行' : '步行'}`;
+  const prov = wgProvince(tx, ty);
+  const where = prov ? WG_PROVINCE_NAMES[prov] : '无尽之海';
+  return `${P.location && P.location.sysId==='HOME' ? '青云星' : '大地'} · ${where} · ${WG_NAMES[b]} · 东 ${km(player.x)} km / 南 ${km(player.y)} km · ${PLANET.flying ? '御剑飞行' : '步行'}`;
 }
 
 function planetToggleFlight(){
