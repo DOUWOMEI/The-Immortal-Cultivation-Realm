@@ -425,5 +425,77 @@ function makeAura(color, radius = 0.9) {
   return m;
 }
 
-window.SC = { rng, makeNoise, groundHeight, mat, makeSky, makeGround, makeGrass, World3D, addHouse, addTree, addRock, addLantern, addPortal, addDummy, addFenceRing, makeEmbers, makeLabel, makeDamageText, makeFigure, makeBeast, makeAura };
+/* ---------- AI 美术精灵（三维空间中的公告牌 / 剪影贴图） ---------- */
+const _texCache = {};
+const _spriteWaiters = {};
+function artTexture(key) {
+  if (_texCache[key]) return _texCache[key];
+  const t = new THREE.Texture();
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  _texCache[key] = t;
+  const img = new Image();
+  img.onload = () => {
+    t.image = img; t.needsUpdate = true;
+    (_spriteWaiters[key] || []).forEach(fn => fn(img.naturalWidth / img.naturalHeight));
+  };
+  img.src = (window.ART && window.ART[key]) || '';
+  return t;
+}
+const _matCache = {};
+function artMaterial(key) {
+  if (_matCache[key]) return _matCache[key];
+  const m = new THREE.SpriteMaterial({ map: artTexture(key), alphaTest: 0.45, transparent: false, depthWrite: true });
+  _matCache[key] = m;
+  return m;
+}
+// 精灵：底部中心为锚点，高度 h（米），宽度按贴图比例自适应
+function artSprite(key, h) {
+  const sp = new THREE.Sprite(artMaterial(key));
+  sp.center.set(0.5, 0);
+  const apply = aspect => sp.scale.set(h * aspect, h, 1);
+  const tex = _texCache[key];
+  const known = tex && tex.image && tex.image.naturalWidth ? tex.image.naturalWidth / tex.image.naturalHeight : null;
+  if (known) apply(known); else { apply(0.7); (_spriteWaiters[key] = _spriteWaiters[key] || []).push(apply); }
+  return sp;
+}
+function groundDisc(r, opacity = 0.35) {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.02;
+  return m;
+}
+
+// 精灵树（松柏类灵树）
+function addSpriteTree(world, x, z, s = 1, key = 'tree_spirit_pine') {
+  const g = new THREE.Group();
+  g.position.set(x, groundHeight(x, z), z);
+  const sp = artSprite(key, 7.5 * s);
+  g.add(sp);
+  g.add(groundDisc(1.2 * s, 0.28));
+  world.root.add(g);
+  return g;
+}
+
+// 妖兽精灵：带阴影与朝向感，返回值结构与 makeBeast 一致
+function makeSpriteBeast(monster) {
+  const scale = 0.85 + monster.realm * 0.35 + (monster.boss ? 0.45 : 0);
+  const h = 2.4 * scale;
+  const root = new THREE.Group();
+  const sp = artSprite('mon_' + monster.id, h);
+  root.add(sp);
+  root.add(groundDisc(0.9 * scale, 0.4));
+  return { group: root, scale, body: sp, head: sp, baseY: 0, height: h };
+}
+
+// 主角精灵：返回结构兼容原 makeFigure（arms 为占位，无骨骼动画）
+function makeSpriteHero() {
+  const root = new THREE.Group();
+  const sp = artSprite('hero_xianxia', 1.95);
+  root.add(sp);
+  root.add(groundDisc(0.5, 0.4));
+  const dummy = () => ({ rotation: { x: 0 } });
+  return { group: root, body: sp, head: sp, arms: { L: dummy(), R: dummy() }, sprite: sp };
+}
+
+window.SC = { addSpriteTree, makeSpriteBeast, makeSpriteHero, rng, makeNoise, groundHeight, mat, makeSky, makeGround, makeGrass, World3D, addHouse, addTree, addRock, addLantern, addPortal, addDummy, addFenceRing, makeEmbers, makeLabel, makeDamageText, makeFigure, makeBeast, makeAura };
 })();

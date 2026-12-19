@@ -55,6 +55,7 @@
   #start p { font-size:14px; line-height:1.8; color:#cbd5e1; margin:18px 0; }
   #start button { font-size:18px; padding:12px 40px; background:linear-gradient(180deg,#3b2a0a,#1c1405); border-color:var(--gold); color:var(--gold); }
   #start .tech { font-size:11px; color:#64748b; margin-top:16px; }
+  #fade { position:fixed; inset:0; background:#000; opacity:0; transition:opacity .4s ease; pointer-events:none; z-index:50; }
   @media (max-width:720px) { #hud { width:220px; } #skillbar { bottom:12px; } .skill { width:70px; } #prompt { bottom:110px; } }
 </style>
 </head>
@@ -75,6 +76,7 @@
 </div>
 
 <div id="toasts"></div>
+<div id="fade"></div>
 <div id="prompt" class="card"></div>
 
 <div id="skillbar">
@@ -101,10 +103,10 @@
   <div class="box card">
     <h1>修 仙</h1>
     <div class="en">THE IMMORTAL CULTIVATION REALM · 3D</div>
-    <p>凡人少年，偶得仙缘。从新手村出发，历练妖兽，寻访仙门。<br>
-       本版为实时三维体验，与 2D 版共用同一套数值与剧情数据。</p>
+    <p>凡人少年，偶得仙缘。自星海俯瞰以真实地球为蓝本的修仙大陆，降落新手村，历练妖兽，寻访仙门。<br>
+       实时三维：大陆、海洋、云层与大气均由程序生成；角色、妖兽与灵树为 AI 生成美术。</p>
     <button id="btnStart">开始修行</button>
-    <div class="tech">Three.js 实时渲染 · PBR 材质 · 阴影贴图 · 程序化场景与角色</div>
+    <div class="tech">Three.js r170 实时渲染 · 程序化星球 · 阴影贴图 · 大气光晕</div>
   </div>
 </div>
 
@@ -113,6 +115,8 @@
 <script src="js/data.js"></script>
 <script src="js/engine.js"></script>
 <script src="js3d/scene3d.js"></script>
+<script src="js3d/art.js"></script>
+<script src="js3d/planet3d.js"></script>
 <script src="js3d/main3d.js"></script>
 </body>
 </html>
