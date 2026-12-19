@@ -275,7 +275,10 @@ function enterScene(key) {
   pl.x = area.spawn[0]; pl.z = area.spawn[1];
   pl.vx = 0; pl.vz = 0; pl.rot = 0;
   pl.action = null; pl.dodge = null; pl.lock = null; pl.buffered = false;
+  pl.y = 0; pl.vy = 0; pl.crouch = false; pl.held = null; pl.holdT = 0; pl.skipRelease = false; pl.throwT = 0;
+  loose = [];
   worldRoot.add(pl.root);
+  spawnLooseFor(key);
   cam.look.set(pl.x, 1.5, pl.z);
   const list = (SCENES[key] && SCENES[key].monsters) || [];
   const ring = [];
@@ -306,6 +309,7 @@ function createPlayerEntity() {
     action: null, combo: 0, comboT: 0, buffered: false,
     dodge: null, dodgeCd: 0, iframes: 0, hurtT: 0, castCd: 0,
     down: false, lock: null,
+    y: 0, vy: 0, crouch: false, held: null, holdT: 0, skipRelease: false, punchSide: 1, throwT: 0,
     pose: clonePose(RIG.IDLE),
   };
 }
@@ -510,6 +514,40 @@ function resolveSwing(a) {
     cam.shake = Math.max(cam.shake, finisher ? 0.25 : 0.08);
     spark(m.x, 1.2 * m.beast.scale, m.z, finisher ? 0xffd27a : 0xfff1c0);
   }
+}
+const MOVES = {
+  kick: { dur: 0.55, active: [0.22, 0.4], range: 2.3, arc: 90, mult: 0.9, kb: 3.4, stun: 0.32, lunge: 2.2, keys: [
+    [0, { lean: -0.05, spine: -0.05, legR: 0.2, shinR: 0.5, armR: [-0.2, 0, -0.4], armL: [0.4, 0, 0.2] }],
+    [0.5, { lean: 0.22, spine: 0.1, legR: -1.5, shinR: 0.15, armR: [-0.5, 0, -0.5], armL: [0.7, 0, 0.3] }],
+    [1, { lean: 0.05, legR: 0.1, shinR: 0.8 }],
+  ] },
+  punchR: { dur: 0.38, active: [0.1, 0.22], range: 1.9, arc: 100, mult: 0.6, kb: 1.8, stun: 0.18, lunge: 1.2, keys: [
+    [0, { armR: [-0.4, 0, -0.6], foreR: -1.2, lean: -0.05 }],
+    [0.5, { armR: [-1.45, 0, 0.2], foreR: -0.1, lean: 0.2 }],
+    [1, { armR: [-0.12, 0, -0.14], foreR: -0.45 }],
+  ] },
+  punchL: { dur: 0.38, active: [0.1, 0.22], range: 1.9, arc: 100, mult: 0.6, kb: 1.8, stun: 0.18, lunge: 1.2, keys: [
+    [0, { armL: [-0.4, 0, 0.6], foreL: -1.2, lean: 0.05 }],
+    [0.5, { armL: [-1.45, 0, -0.2], foreL: -0.1, lean: -0.2 }],
+    [1, { armL: [0.1, 0, 0.16], foreL: -0.25 }],
+  ] },
+};
+function startMove(name) {
+  if (mode !== 'local' || !pl || pl.down || pl.dodge || pl.action || dialogOpen || panelOpen) return false;
+  const d = MOVES[name];
+  if (pl.lock && !pl.lock.dead) pl.rot = Math.atan2(pl.lock.x - pl.x, pl.lock.z - pl.z);
+  else faceNearestTarget(3.0);
+  pl.action = { idx: -1, name, dur: d.dur, active: d.active, range: d.range, arc: d.arc, mult: d.mult, kb: d.kb, stun: d.stun, lunge: d.lunge, keys: d.keys, t: 0, hit: new Set() };
+  return true;
+}
+function punch() {
+  if (startMove(pl && pl.punchSide > 0 ? 'punchR' : 'punchL')) pl.punchSide = -pl.punchSide;
+}
+function jump() {
+  if (mode !== 'local' || !pl || pl.down || pl.dodge || dialogOpen || panelOpen) return;
+  if (pl.y > 0.001 || pl.crouch) return;
+  pl.vy = 8.5;
+  pl.action = null; pl.buffered = false;
 }
 function dodge() {
   if (mode !== 'local' || !pl || pl.down || pl.dodge || pl.dodgeCd > 0 || dialogOpen || panelOpen) return;
@@ -718,6 +756,7 @@ function updatePlayer(dt) {
   if (pl.comboT > 0) { pl.comboT -= dt; if (pl.comboT <= 0) pl.combo = 0; }
   if (pl.down) return;
   if (pl.lock && (pl.lock.dead || Math.hypot(pl.lock.x - pl.x, pl.lock.z - pl.z) > 30)) pl.lock = null;
+  pl.crouch = !!keys['control'] && pl.y <= 0.001 && !pl.action;
 
   if (pl.dodge) {
     pl.dodge.t += dt;
@@ -727,7 +766,9 @@ function updatePlayer(dt) {
     if (k >= 1) pl.dodge = null;
   } else {
     const inp = inputDir();
-    let cap = keys['shift'] ? 8.4 : 5.2;
+    const grounded = pl.y <= 0.001;
+    let cap = pl.crouch ? 2.6 : (keys['shift'] ? 8.4 : 5.2);
+    if (!grounded) cap = Math.max(cap, 4.5);
     let tx = inp.x * cap * inp.mag, tz = inp.z * cap * inp.mag;
     if (pl.action) {
       const a = pl.action;
@@ -747,11 +788,16 @@ function updatePlayer(dt) {
     pl.vz += (tz - pl.vz) * step;
   }
   pl.x += pl.vx * dt; pl.z += pl.vz * dt;
+  PHYS.stepVertical(pl, dt);
+  if (pl.throwT > 0) pl.throwT -= dt;
 
   // 碰撞：障碍、NPC、妖兽
   for (const c of W3.colliders) {
     const cx = pl.x - c.x, cz = pl.z - c.z, cd = Math.hypot(cx, cz), min = c.r + 0.4;
     if (cd < min && cd > 1e-4) { pl.x += (cx / cd) * (min - cd); pl.z += (cz / cd) * (min - cd); }
+  }
+  for (const o of loose) {
+    if (!o.held && o.y < 1.2) PHYS.pushOutCircle(pl, o.x, o.z, o.def.r + 0.4);
   }
   for (const m of mons) {
     if (m.dead) continue;
@@ -796,7 +842,7 @@ function targetPose(now) {
     Object.assign(p, { head: -0.45, lean: -0.2, armR: [-0.4, 0, -0.4], foreR: -0.6 });
   } else if (pl.action) {
     const a = pl.action;
-    Object.assign(p, sampleKeys(COMBOS[a.idx].keys, clamp(a.t / a.dur, 0, 1)));
+    Object.assign(p, sampleKeys(a.keys || COMBOS[a.idx].keys, clamp(a.t / a.dur, 0, 1)));
     p.bob = -0.02;
   } else {
     const s = Math.sin(pl.phase), c = Math.cos(pl.phase);
@@ -807,6 +853,10 @@ function targetPose(now) {
     p.bob = Math.abs(s) * 0.035 * m + Math.sin(now / 1000 * 2) * 0.008;
     p.lean = 0.07 * m;
     p.head = -0.03 + (pl.lock ? 0.08 : 0);
+    if (pl.crouch) Object.assign(p, { bob: -0.36, lean: 0.4, legR: -0.95, shinR: 1.5, legL: -0.95, shinL: 1.5, armR: [-0.3, 0, -0.2], armL: [-0.3, 0, 0.2] });
+    if (pl.held) Object.assign(p, { armR: [-1.05, 0, 0.25], foreR: -0.9, armL: [-1.05, 0, -0.25], foreL: -0.9 });
+    if (pl.throwT > 0) Object.assign(p, { armR: [-1.6, 0, 0.1], foreR: -0.1, armL: [-1.2, 0, -0.3], foreL: -0.4 });
+    if (pl.y > 0.05) Object.assign(p, { bob: -0.02 + pl.y * 0.05, legR: 0.6, shinR: 0.9, legL: 0.3, shinL: 0.5, armR: [-1.1, 0, 0.3], foreR: -0.6, armL: [-0.9, 0, -0.3], foreL: -0.6 });
   }
   return p;
 }
@@ -824,7 +874,7 @@ function updatePose(dt) {
     }
   }
   RIG.applyPose(pl.rig, cur);
-  pl.root.position.set(pl.x, SC.groundHeight(pl.x, pl.z), pl.z);
+  pl.root.position.set(pl.x, SC.groundHeight(pl.x, pl.z) + pl.y, pl.z);
   pl.root.rotation.y = pl.rot;
   pl.aura.material.opacity = 0.35 + Math.sin(performance.now() / 300) * 0.12;
 }
@@ -1009,8 +1059,127 @@ function updateHud(now) {
   $('skill2cd').textContent = dd > 0 ? dd.toFixed(1) : '';
 }
 
+/* ---------- 可拾取物体：拾起、蓄力投掷、冲击伤害 ---------- */
+const LOOSE_KINDS = {
+  crate: { name: '木箱', mass: 5, hp: 40, r: 0.5 },
+  boulder: { name: '灵石巨岩', mass: 30, hp: 160, r: 0.7 },
+};
+let loose = [];
+function makeLooseMesh(kind) {
+  const g = new THREE.Group();
+  if (kind === 'crate') {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.85 }));
+    box.position.y = 0.4; box.castShadow = true; g.add(box);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.1, 0.84), new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 0.6, roughness: 0.4 }));
+    band.position.y = 0.4; g.add(band);
+  } else {
+    const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7, 1), new THREE.MeshStandardMaterial({ color: 0x6b6f72, roughness: 0.95, flatShading: true }));
+    rock.position.y = 0.6; rock.castShadow = true; g.add(rock);
+  }
+  return g;
+}
+function spawnLoose(kind, x, z) {
+  const def = LOOSE_KINDS[kind];
+  const mesh = makeLooseMesh(kind);
+  worldRoot.add(mesh);
+  const o = { kind, def, mesh, x, z, y: 0, vx: 0, vy: 0, vz: 0, hp: def.hp, held: false, dead: false };
+  loose.push(o);
+  return o;
+}
+function spawnLooseFor(key) {
+  const A = AREAS[key];
+  const [sx, sz] = A.spawn;
+  spawnLoose('crate', sx + 3, sz + 2.5);
+  spawnLoose('crate', sx + 4.2, sz + 3.1);
+  spawnLoose('boulder', sx - 3.5, sz + 2.8);
+}
+function damageLoose(o, dmg, colour) {
+  o.hp -= dmg;
+  floatText(String(dmg), o.x, o.y + 1.2, o.z, colour || '#e8c77a');
+  if (o.hp <= 0 && !o.dead) {
+    o.dead = true;
+    worldRoot.remove(o.mesh);
+    shockwave(o.x, o.z, 1.0, 0x8a5a2b);
+    toast(`${o.def.name}破碎`);
+  }
+}
+function tryGrab() {
+  if (mode !== 'local' || !pl || pl.down || pl.held || dialogOpen || panelOpen) return false;
+  let best = null, bd = 2.2;
+  for (const o of loose) {
+    if (o.held || o.dead) continue;
+    const d = Math.hypot(o.x - pl.x, o.z - pl.z);
+    if (d < bd && o.y < 0.6) { bd = d; best = o; }
+  }
+  if (!best) return false;
+  best.held = true; best.vx = best.vy = best.vz = 0;
+  pl.held = best; pl.holdT = 0; pl.skipRelease = true;
+  toast(`拾起${best.def.name} · 再按 F 蓄力投掷`);
+  return true;
+}
+function throwHeld() {
+  if (!pl || !pl.held) return;
+  const o = pl.held, f = fwd();
+  const charge = clamp(pl.holdT / PHYS.CHARGE_TIME, 0, 1);
+  const sp = PHYS.throwSpeed(pl.holdT);
+  o.held = false; pl.held = null;
+  o.vx = f.x * sp; o.vz = f.z * sp; o.vy = 2.5 + 3 * charge;
+  o.y = pl.y + 1.1;
+  pl.holdT = 0; pl.throwT = 0.28;
+  toast(`投出${o.def.name} · ${sp.toFixed(1)} m/s`);
+}
+function updateLoose(dt) {
+  if (pl && pl.held) {
+    const o = pl.held, f = fwd();
+    if (keys['f'] && !pl.skipRelease) pl.holdT += dt;
+    o.x = pl.x + f.x * 0.95; o.z = pl.z + f.z * 0.95; o.y = pl.y + 1.1;
+  }
+  for (const o of loose) {
+    if (o.dead || o.held) continue;
+    const grounded = o.y <= 0.001;
+    PHYS.applyFriction(o, dt, grounded);
+    o.x += o.vx * dt; o.z += o.vz * dt;
+    const landed = PHYS.stepVertical(o, dt);
+    if (landed) {
+      const sp = -landed;
+      if (sp > 3) damageLoose(o, PHYS.impactDamage(o.def.mass, sp) * 0.15 | 0 || 1, '#c8c0b0');
+      if (sp > 2) cam.shake = Math.max(cam.shake, Math.min(0.12, sp * 0.01));
+    }
+    const sp = Math.hypot(o.vx, o.vz);
+    if (grounded && sp < 0.05) { o.vx = 0; o.vz = 0; }
+    // 与障碍碰撞：反弹并受损
+    for (const c of W3.colliders) {
+      if (PHYS.pushOutCircle(o, c.x, c.z, c.r + o.def.r) && sp > 3) {
+        damageLoose(o, PHYS.impactDamage(o.def.mass, sp) * 0.5 | 0 || 1);
+        o.vx *= -0.3; o.vz *= -0.3;
+      }
+    }
+    // 与妖兽碰撞：动能转为伤害，物体自身也受损
+    if (sp > 4 && o.y < 1.6) {
+      for (const m of mons) {
+        if (m.dead) continue;
+        const d = Math.hypot(m.x - o.x, m.z - o.z);
+        if (d > m.beast.scale * 0.9 + o.def.r) continue;
+        const dmg = PHYS.impactDamage(o.def.mass, sp);
+        const ux = o.vx / sp, uz = o.vz / sp;
+        damageMonster(m, { dmg, crit: dmg >= 60 }, { kb: sp * 0.25, dirX: ux, dirZ: uz, stun: 0.4 });
+        spark(m.x, 1.2 * m.beast.scale, m.z, 0xffd27a);
+        hitstop = Math.max(hitstop, 0.06);
+        cam.shake = Math.max(cam.shake, 0.18);
+        o.vx *= 0.3; o.vz *= 0.3;
+        damageLoose(o, Math.max(1, dmg >> 1), '#ffb36b');
+        break;
+      }
+    }
+    o.mesh.position.set(o.x, SC.groundHeight(o.x, o.z) + o.y, o.z);
+    if (o.y > 0.01 || sp > 0.1) o.mesh.rotation.y += (sp + Math.abs(o.vy)) * dt * 0.6;
+  }
+  loose = loose.filter(o => !o.dead);
+  if (pl && pl.held && pl.held.dead) pl.held = null;
+}
+
 /* ---------- 输入 ---------- */
-const ALLOWED = new Set(['w', 'a', 's', 'd', ' ', 'shift', 'tab', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
+const ALLOWED = new Set(['w', 'a', 's', 'd', ' ', 'shift', 'control', 'tab', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']);
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (!started) return;
@@ -1018,7 +1187,11 @@ window.addEventListener('keydown', e => {
   if (e.repeat) { keys[k] = true; return; }
   keys[k] = true;
   if (k === 'j') startAttack();
-  else if (k === ' ') dodge();
+  else if (k === ' ') jump();
+  else if (k === 'x') dodge();
+  else if (k === 'k') startMove('kick');
+  else if (k === 'i') punch();
+  else if (k === 'f') { if (!tryGrab() && pl && pl.held) pl.holdT = 0; }
   else if (k === 'tab') toggleLock();
   else if (k === '1') castFireball();
   else if (k === 'e') interact();
@@ -1030,7 +1203,14 @@ window.addEventListener('keydown', e => {
     else if (panelOpen) togglePanel();
   }
 });
-window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+window.addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  keys[k] = false;
+  if (k === 'f' && pl) {
+    if (pl.skipRelease) pl.skipRelease = false;
+    else if (pl.held) throwHeld();
+  }
+});
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 canvas.addEventListener('mousedown', e => {
@@ -1088,6 +1268,7 @@ function frame(now) {
     else if (mode === 'planet') updatePlanetCamera(raw);
     else if (pl) {
       updatePlayer(dt);
+      updateLoose(dt);
       updateMonsters(dt);
       updateProjectiles(dt);
       updateVfx(dt);
@@ -1106,6 +1287,7 @@ window.__xiu3d = {
   get mode() { return mode; }, get trans() { return !!trans; }, descend, ascend,
   get P() { return P; }, get pl() { return pl; }, get mons() { return mons; },
   enterScene, keys, cam, camera, interact, castFireball, startAttack, dodge, toggleLock,
+  jump, startMove, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
   beginNewGame, AREAS,
   get area() { return currentArea; }, renderer,
 };
