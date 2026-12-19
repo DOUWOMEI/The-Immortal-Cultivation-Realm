@@ -1,14 +1,7 @@
 # Credits
 
-## Art
+## Code and Art
+The game code and all visuals are original work for this project. There is no image or icon art in the repository: the world, sky, props, characters and effects are generated procedurally in code (`js3d/scene3d.js`).
 
-All icons, portraits and monster art in this game are original works generated with an AI image generator
-for this project. No third-party icon sets are used. Each asset is recorded in
-`docs/AIGeneration/ASSET_LOG.md` with its prompt summary, file path, review status and rights status.
-
-The previous CC BY 3.0 icon set from game-icons.net has been removed from the project.
-
-## Rights
-
-Commercial-use clearance for each generated asset is tracked in `docs/AIGeneration/ASSET_LOG.md` (`Rights` column).
-Assets are cleared for commercial use only when that column reads `cleared`.
+## Third-Party Software
+- **Three.js 0.170.0** (MIT License), vendored in `vendor/three/`. Licence text: `vendor/three/LICENSE-three.txt`.

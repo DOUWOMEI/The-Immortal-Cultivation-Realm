@@ -83,59 +83,59 @@ function wuxingMult(atkEl, defEl){
 
 /* ---------- 金手指：随机赋予（档案 Part Three） ---------- */
 const GOLDEN_FINGERS = [
-  { id:'chaos_orb', name:'混沌珠',   icon:'gf_chaos_orb', desc:'修炼经验 +60% · 每次突破神识额外×1.5', fx:{exp:1.6} },
-  { id:'devour',    name:'吞噬体',   icon:'gf_devour', desc:'击杀回复 8% 气血 · 杀戮业力增长更快', fx:{lifesteal:0.08} },
-  { id:'thunder',   name:'雷灵体',   icon:'gf_thunder', desc:'暴击率 +15% · 暴击伤害×2', fx:{crit:0.15} },
-  { id:'danfire',   name:'丹火体',   icon:'gf_danfire', desc:'炼丹成功率 +25% · 炼丹经验×2', fx:{alchemy:0.25} },
-  { id:'swordbone', name:'剑骨',     icon:'gf_swordbone', desc:'攻击 +30% · 剑系功法伤害+40%', fx:{atk:1.3} },
-  { id:'shadow',    name:'隐匿诀',   icon:'gf_shadow', desc:'潜行：怪物仇恨范围 -50% · 伪装成功率+30%', fx:{stealth:0.5} },
-  { id:'spirit_eye',name:'灵眼',     icon:'gf_spirit_eye', desc:'神识 +50% · 探查怪物弱点（伤害+15%）', fx:{spi:1.5} },
-  { id:'stone_body',name:'石灵体',   icon:'gf_stone_body', desc:'防御 +40% · 受击减伤 15%', fx:{def:1.4} },
+  { id:'chaos_orb', name:'混沌珠', desc:'修炼经验 +60% · 每次突破神识额外×1.5', fx:{exp:1.6} },
+  { id:'devour',    name:'吞噬体', desc:'击杀回复 8% 气血 · 杀戮业力增长更快', fx:{lifesteal:0.08} },
+  { id:'thunder',   name:'雷灵体', desc:'暴击率 +15% · 暴击伤害×2', fx:{crit:0.15} },
+  { id:'danfire',   name:'丹火体', desc:'炼丹成功率 +25% · 炼丹经验×2', fx:{alchemy:0.25} },
+  { id:'swordbone', name:'剑骨', desc:'攻击 +30% · 剑系功法伤害+40%', fx:{atk:1.3} },
+  { id:'shadow',    name:'隐匿诀', desc:'潜行：怪物仇恨范围 -50% · 伪装成功率+30%', fx:{stealth:0.5} },
+  { id:'spirit_eye',name:'灵眼', desc:'神识 +50% · 探查怪物弱点（伤害+15%）', fx:{spi:1.5} },
+  { id:'stone_body',name:'石灵体', desc:'防御 +40% · 受击减伤 15%', fx:{def:1.4} },
 ];
 
 /* ---------- 功法（技能）：自由搭配（档案 Part Three 战斗） ---------- */
 const SKILLS = [
-  { id:'fireball', name:'火球术',   icon:'skill_fireball', el:'火', mp:12, cd:2.5, dmg:1.8, range:260, desc:'火系单体 · 造成 180% 攻击伤害' },
-  { id:'sword',    name:'御剑术',   icon:'skill_sword', el:'金', mp:18, cd:4,   dmg:2.6, range:300, desc:'剑系单体 · 260% 攻击伤害' },
-  { id:'thunder',  name:'雷霆万钧', icon:'skill_thunder', el:'金', mp:30, cd:8,   dmg:1.2, range:200, aoe:110, desc:'范围雷击 · 120% 伤害并麻痹' },
-  { id:'heal',     name:'回春术',   icon:'skill_heal', el:'木', mp:25, cd:10,  heal:0.35, desc:'回复 35% 气血' },
-  { id:'frost',    name:'寒冰诀',   icon:'skill_frost', el:'水', mp:20, cd:6,   dmg:1.0, range:240, slow:3, desc:'冰冻减速 3 秒' },
-  { id:'burst',    name:'金丹爆发', icon:'skill_burst', el:'火', mp:50, cd:18,  dmg:4.5, range:280, aoe:130, desc:'终极爆发 · 450% 伤害（金丹解锁）' },
-  { id:'dodge',    name:'虚空步',   icon:'skill_dodge', el:'土', mp:10, cd:5,   dash:150, desc:'闪现位移 · 无敌帧' },
+  { id:'fireball', name:'火球术', el:'火', mp:12, cd:2.5, dmg:1.8, range:260, desc:'火系单体 · 造成 180% 攻击伤害' },
+  { id:'sword',    name:'御剑术', el:'金', mp:18, cd:4,   dmg:2.6, range:300, desc:'剑系单体 · 260% 攻击伤害' },
+  { id:'thunder',  name:'雷霆万钧', el:'金', mp:30, cd:8,   dmg:1.2, range:200, aoe:110, desc:'范围雷击 · 120% 伤害并麻痹' },
+  { id:'heal',     name:'回春术', el:'木', mp:25, cd:10,  heal:0.35, desc:'回复 35% 气血' },
+  { id:'frost',    name:'寒冰诀', el:'水', mp:20, cd:6,   dmg:1.0, range:240, slow:3, desc:'冰冻减速 3 秒' },
+  { id:'burst',    name:'金丹爆发', el:'火', mp:50, cd:18,  dmg:4.5, range:280, aoe:130, desc:'终极爆发 · 450% 伤害（金丹解锁）' },
+  { id:'dodge',    name:'虚空步', el:'土', mp:10, cd:5,   dash:150, desc:'闪现位移 · 无敌帧' },
 ];
 
 /* ---------- 物品 ---------- */
 const ITEMS = {
-  spirit_stone: { name:'灵石', icon:'spirit_stone', type:'货币', q:1, desc:'修仙界通用货币' },
-  herb_low:  { name:'灵草·青芽草', icon:'herb_low', type:'材料', q:1, desc:'炼丹基础材料' },
-  herb_mid:  { name:'灵草·紫芝',   icon:'herb_mid', type:'材料', q:2, desc:'炼丹中阶材料' },
-  herb_high: { name:'灵草·龙涎草', icon:'herb_high', type:'材料', q:3, desc:'炼丹高阶材料' },
-  ore_low:   { name:'灵矿·玄铁',   icon:'ore_low', type:'材料', q:1, desc:'炼器基础材料' },
-  ore_mid:   { name:'灵矿·寒铁',   icon:'ore_mid', type:'材料', q:2, desc:'炼器中阶材料' },
-  ore_high:  { name:'灵矿·星辰铁', icon:'ore_high', type:'材料', q:3, desc:'炼器高阶材料' },
-  pill_exp:  { name:'聚气丹', icon:'pill_exp', type:'丹药', q:1, desc:'服用 +150 修炼经验' },
-  pill_heal: { name:'回气丹', icon:'pill_heal', type:'丹药', q:1, desc:'回复 50% 气血' },
-  pill_break: { name:'破境丹', icon:'pill_break', type:'丹药', q:2, desc:'突破成功率 +20%' },
-  sword_wood:{ name:'木剑', icon:'sword_wood', type:'法器', q:0, atk:8, def:0, desc:'凡品法器' },
-  sword_iron:{ name:'玄铁剑', icon:'sword_iron', type:'法器', q:1, atk:25, def:5, desc:'灵品法器' },
-  sword_star:{ name:'星辰剑', icon:'sword_star', type:'法器', q:2, atk:70, def:15, desc:'宝品法器' },
-  armor_cloth:{ name:'布衣', icon:'armor_cloth', type:'防具', q:0, atk:0, def:10, desc:'凡品防具' },
-  armor_iron:{ name:'玄铁甲', icon:'armor_iron', type:'防具', q:1, atk:0, def:30, desc:'灵品防具' },
-  armor_star:{ name:'星辰甲', icon:'armor_star', type:'防具', q:2, atk:5, def:80, desc:'宝品防具' },
-  wine: { name:'灵酒', icon:'wine', type:'丹药', q:1, desc:'回复灵力 50%' },
-  food: { name:'灵膳', icon:'food', type:'丹药', q:1, desc:'回复气血 25% · 辟谷' },
-  talisman: { name:'火符', icon:'talisman', type:'材料', q:1, desc:'制符产物 · 可出售' },
-  beast_core:{ name:'妖丹', icon:'beast_core', type:'材料', q:2, desc:'妖兽核心 · 炼器材料' },
-  flame_seed:{ name:'异火种', icon:'flame_seed', type:'材料', q:3, desc:'稀有异火 · 炼丹大成' },
+  spirit_stone: { name:'灵石', type:'货币', q:1, desc:'修仙界通用货币' },
+  herb_low:  { name:'灵草·青芽草', type:'材料', q:1, desc:'炼丹基础材料' },
+  herb_mid:  { name:'灵草·紫芝', type:'材料', q:2, desc:'炼丹中阶材料' },
+  herb_high: { name:'灵草·龙涎草', type:'材料', q:3, desc:'炼丹高阶材料' },
+  ore_low:   { name:'灵矿·玄铁', type:'材料', q:1, desc:'炼器基础材料' },
+  ore_mid:   { name:'灵矿·寒铁', type:'材料', q:2, desc:'炼器中阶材料' },
+  ore_high:  { name:'灵矿·星辰铁', type:'材料', q:3, desc:'炼器高阶材料' },
+  pill_exp:  { name:'聚气丹', type:'丹药', q:1, desc:'服用 +150 修炼经验' },
+  pill_heal: { name:'回气丹', type:'丹药', q:1, desc:'回复 50% 气血' },
+  pill_break: { name:'破境丹', type:'丹药', q:2, desc:'突破成功率 +20%' },
+  sword_wood:{ name:'木剑', type:'法器', q:0, atk:8, def:0, desc:'凡品法器' },
+  sword_iron:{ name:'玄铁剑', type:'法器', q:1, atk:25, def:5, desc:'灵品法器' },
+  sword_star:{ name:'星辰剑', type:'法器', q:2, atk:70, def:15, desc:'宝品法器' },
+  armor_cloth:{ name:'布衣', type:'防具', q:0, atk:0, def:10, desc:'凡品防具' },
+  armor_iron:{ name:'玄铁甲', type:'防具', q:1, atk:0, def:30, desc:'灵品防具' },
+  armor_star:{ name:'星辰甲', type:'防具', q:2, atk:5, def:80, desc:'宝品防具' },
+  wine: { name:'灵酒', type:'丹药', q:1, desc:'回复灵力 50%' },
+  food: { name:'灵膳', type:'丹药', q:1, desc:'回复气血 25% · 辟谷' },
+  talisman: { name:'火符', type:'材料', q:1, desc:'制符产物 · 可出售' },
+  beast_core:{ name:'妖丹', type:'材料', q:2, desc:'妖兽核心 · 炼器材料' },
+  flame_seed:{ name:'异火种', type:'材料', q:3, desc:'稀有异火 · 炼丹大成' },
 };
 
 /* ---------- 副职业（档案 Part Three §4） ---------- */
 const PROFESSIONS = [
-  { id:'alchemy', name:'炼丹师', icon:'prof_alchemy', desc:'炼制丹药' },
-  { id:'forge',   name:'炼器师', icon:'prof_forge', desc:'炼制法器' },
-  { id:'talisman',name:'制符师', icon:'prof_talisman', desc:'绘制符箓' },
-  { id:'brewer',  name:'酿酒师', icon:'prof_brewer', desc:'酿造灵酒' },
-  { id:'chef',    name:'灵厨',   icon:'prof_chef', desc:'烹制灵膳' },
+  { id:'alchemy', name:'炼丹师', desc:'炼制丹药' },
+  { id:'forge',   name:'炼器师', desc:'炼制法器' },
+  { id:'talisman',name:'制符师', desc:'绘制符箓' },
+  { id:'brewer',  name:'酿酒师', desc:'酿造灵酒' },
+  { id:'chef',    name:'灵厨', desc:'烹制灵膳' },
 ];
 const PROF_TITLES = ['学徒','初级','中级','高级','大师','宗师'];
 function profLevel(exp){ // 经验→等级 1-6
@@ -157,32 +157,32 @@ const SECT_TASKS = [
 
 /* ---------- 怪物 ---------- */
 const MONSTERS = [
-  { id:'hare',   name:'灵兔',   icon:'mon_hare', realm:0, stage:0, hp:0.35, atk:0.25, exp:8,   stones:[1,4],   drops:[['herb_low',0.6]], el:'木', spd:1.3 },
-  { id:'wolf',   name:'青狼',   icon:'mon_wolf', realm:0, stage:2, hp:1.0, atk:0.9, exp:25,  stones:[5,15],  drops:[['herb_low',0.5],['beast_core',0.08]], el:'木', spd:1.15 },
-  { id:'boar',   name:'铁鬃猪', icon:'mon_boar', realm:0, stage:4, hp:1.4, atk:0.8, exp:35,  stones:[8,20],  drops:[['herb_low',0.4],['ore_low',0.3]], el:'土', spd:0.9 },
-  { id:'snake',  name:'青鳞蟒', icon:'mon_snake', realm:0, stage:7, hp:1.1, atk:1.1, exp:60,  stones:[15,35], drops:[['herb_mid',0.3],['beast_core',0.15]], el:'水', spd:1.0 },
-  { id:'tiger',  name:'斑斓虎', icon:'mon_tiger', realm:1, stage:0, hp:1.3, atk:1.2, exp:120, stones:[30,70], drops:[['ore_mid',0.3],['beast_core',0.25]], el:'金', spd:1.2 },
-  { id:'fox',    name:'九尾狐', icon:'mon_fox', realm:1, stage:2, hp:0.9, atk:1.3, exp:160, stones:[40,90], drops:[['herb_mid',0.4],['flame_seed',0.05]], el:'火', spd:1.25 },
-  { id:'dragon', name:'蛟龙',   icon:'mon_dragon', realm:2, stage:0, hp:2.2, atk:1.6, exp:500, stones:[150,400], drops:[['ore_high',0.3],['beast_core',0.5],['flame_seed',0.12]], el:'水', spd:1.1, boss:true },
-  { id:'phoenix',name:'火凤凰', icon:'mon_phoenix', realm:2, stage:2, hp:2.0, atk:1.8, exp:700, stones:[200,500], drops:[['flame_seed',0.3],['herb_high',0.4]], el:'火', spd:1.3, boss:true },
+  { id:'hare',   name:'灵兔', realm:0, stage:0, hp:0.35, atk:0.25, exp:8,   stones:[1,4],   drops:[['herb_low',0.6]], el:'木', spd:1.3 },
+  { id:'wolf',   name:'青狼', realm:0, stage:2, hp:1.0, atk:0.9, exp:25,  stones:[5,15],  drops:[['herb_low',0.5],['beast_core',0.08]], el:'木', spd:1.15 },
+  { id:'boar',   name:'铁鬃猪', realm:0, stage:4, hp:1.4, atk:0.8, exp:35,  stones:[8,20],  drops:[['herb_low',0.4],['ore_low',0.3]], el:'土', spd:0.9 },
+  { id:'snake',  name:'青鳞蟒', realm:0, stage:7, hp:1.1, atk:1.1, exp:60,  stones:[15,35], drops:[['herb_mid',0.3],['beast_core',0.15]], el:'水', spd:1.0 },
+  { id:'tiger',  name:'斑斓虎', realm:1, stage:0, hp:1.3, atk:1.2, exp:120, stones:[30,70], drops:[['ore_mid',0.3],['beast_core',0.25]], el:'金', spd:1.2 },
+  { id:'fox',    name:'九尾狐', realm:1, stage:2, hp:0.9, atk:1.3, exp:160, stones:[40,90], drops:[['herb_mid',0.4],['flame_seed',0.05]], el:'火', spd:1.25 },
+  { id:'dragon', name:'蛟龙', realm:2, stage:0, hp:2.2, atk:1.6, exp:500, stones:[150,400], drops:[['ore_high',0.3],['beast_core',0.5],['flame_seed',0.12]], el:'水', spd:1.1, boss:true },
+  { id:'phoenix',name:'火凤凰', realm:2, stage:2, hp:2.0, atk:1.8, exp:700, stones:[200,500], drops:[['flame_seed',0.3],['herb_high',0.4]], el:'火', spd:1.3, boss:true },
 ];
 
 /* ---------- NPC ---------- */
 const NPCS = [
-  { id:'elder', name:'青云长老', icon:'npc_elder', role:'宗门长老', scene:'sect', x:480, y:300, color:'#38bdf8',
+  { id:'elder', name:'青云长老', role:'宗门长老', scene:'sect', x:480, y:300, color:'#38bdf8',
     dialog:'老夫青云子，青云宗长老。你可愿拜入我宗？', choices:[
       { t:'拜入青云宗', fx:'join_sect' },
       { t:'再考虑考虑', fx:'none' },
     ]},
-  { id:'shop', name:'万宝楼掌柜', icon:'npc_shop', role:'商人', scene:'market', x:480, y:260, color:'#facc15',
+  { id:'shop', name:'万宝楼掌柜', role:'商人', scene:'market', x:480, y:260, color:'#facc15',
     dialog:'客官，万宝楼什么都卖！灵草、灵矿、丹药、法器，应有尽有。', choices:[{ t:'打开商店', fx:'open_shop' },{ t:'离开', fx:'none' }]},
-  { id:'alchemist', name:'丹痴', icon:'npc_alchemist', role:'炼丹师', scene:'alchemy', x:480, y:280, color:'#f97316',
+  { id:'alchemist', name:'丹痴', role:'炼丹师', scene:'alchemy', x:480, y:280, color:'#f97316',
     dialog:'炼丹之道，火候为先。你有灵草吗？老夫可教你炼丹。', choices:[{ t:'学习炼丹', fx:'open_alchemy' },{ t:'离开', fx:'none' }]},
-  { id:'village_chief', name:'村长', icon:'npc_village', role:'村长', scene:'village', x:480, y:300, color:'#4ade80',
+  { id:'village_chief', name:'村长', role:'村长', scene:'village', x:480, y:300, color:'#4ade80',
     dialog:'孩子，村外妖兽横行，你先去练武场练练手，再去宗门拜师吧。', choices:[{ t:'明白了', fx:'accept_quest:q1' },{ t:'离开', fx:'none' }]},
-  { id:'guard', name:'守门弟子', icon:'npc_guard', role:'弟子', scene:'sect', x:480, y:520, color:'#a78bfa',
+  { id:'guard', name:'守门弟子', role:'弟子', scene:'sect', x:480, y:520, color:'#a78bfa',
     dialog:'师弟，宗门任务板上有任务，做任务可得贡献与灵石。', choices:[{ t:'查看任务', fx:'open_tasks' },{ t:'离开', fx:'none' }]},
-  { id:'innkeeper', name:'客栈老板', icon:'npc_innkeeper', role:'商人', scene:'market', x:300, y:420, color:'#f472b6',
+  { id:'innkeeper', name:'客栈老板', role:'商人', scene:'market', x:300, y:420, color:'#f472b6',
     dialog:'住店打尖？还是要打听消息？', choices:[{ t:'休息恢复（10灵石）', fx:'rest' },{ t:'离开', fx:'none' }]},
 ];
 

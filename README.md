@@ -1,85 +1,50 @@
 # The Immortal Cultivation Realm
 
-A random-start cultivation power-fantasy RPG. You are dropped into a cultivation world with a random name, origin, spiritual root, and golden finger, and you rise from a starter village to tribulation and ascension. Numbers, realms, story, and scenes come from the full UE5 development archive (`docs/ARCHIVE_UE5.md`).
+A real-time 3D cultivation RPG built with Three.js. You start as a nameless village youth with a random origin, spiritual root, and golden finger, and rise through the training grounds toward the sect.
 
 ## Run
-Open `index.html` directly in a browser, or from the project directory:
+The game uses ES modules, so it must be served over HTTP (opening the file directly will not work):
 ```
 python3 -m http.server 8000
 ```
 Then visit http://localhost:8000
 
 ## Tests
-Headless logic tests (formulas, scene reachability, quests, breakthroughs, saves):
+Headless logic tests (formulas, scene reachability, quests, breakthroughs, sect tasks, saves, UE5 scaffold):
 ```
 node tests/run.js
-```
-Optional browser smoke test (loads the page in jsdom and plays a scripted session; see the file header for setup):
-```
-node tests/smoke-jsdom.js
 ```
 
 ## Controls
 | Key | Action |
 |---|---|
-| WASD | Move |
-| J / Left mouse | Basic attack |
-| Space | Dodge (invulnerability frames) |
-| Tab | Lock onto nearest beast |
-| 1–4 | Cast skills |
-| E | Interact (NPCs, portals, gathering, tribulation, meditation); confirm in star map |
-| G | Ground flight on the planet (Foundation Establishment and above) |
-| R | Ascend into orbit from the planet (Golden Core and above) |
-| N | Open the star map in orbit (Nascent Soul and above) |
-| Arrow keys / WASD in star map | Move the cursor across the galaxy |
-| Esc / B in star map; Esc / E in orbit | Back to orbit from the star map, or back to the planet from orbit |
-| I / C / M / F | Inventory / Character / Map / Alchemy room |
-| Esc | Pause / save |
+| Mouse drag | Orbit the camera |
+| Mouse wheel | Zoom |
+| W A S D | Move |
+| Shift | Sprint |
+| J | Sword swing (turns to the nearest beast in range) |
+| 1 | Fireball (costs mana, short cooldown) |
+| E | Talk to an NPC, or use a portal |
+| C | Character panel |
+| Esc | Close dialogue or panel |
 
-## Main Quest (Seven Acts)
-Village beasts → Join the sect → Sect tasks → Secret-realm dragon → Alchemy mastery → Sect tournament → Tribulation and ascension
-
-## Core Systems
-- **Realms:** 9 major realms with sub-stages; combat power from B:30 to 12,000,000 (archive formulas).
-- **Spiritual roots:** single, dual, triple, quad, five-element, and chaos roots. Five-element generating bonus ×1.3, overcoming bonus ×1.45.
-- **Golden fingers:** 8 possible traits, one randomly granted at start.
-- **Karma and alignment:** kills and deeds shift the player toward righteous or demonic alignment.
-- **Saves:** stored in browser local storage, autosaved every 2 seconds.
-- **Mainland and Endless Sea:** one procedurally generated continent of about 1,000 km² (the GTA VI reference midpoint), with six provinces, surrounded by an unbounded sea. The world streams in 24×24-tile chunks from a fixed seed. Beasts spawn by biome. Sizes and sources are in `js/worldscale.js` and `docs/WORLD_SCALE.md`.
-- **Nine-Heaven Star River:** a 64×64-sector galaxy in nine rings. Spiritual density rises toward the centre (×1.0 at the rim, ×2.2 at the centre), and experience gains scale with the current system's density.
+## Current Scope
+- **Scenes:** 新手村 (village) and 练武场 (training ground), linked by a portal.
+- **Combat:** beasts wander, aggro, chase, attack, drop items and stones, and respawn.
+- **Quests:** the first quest (defeat wolves) is tracked on the HUD.
+- **Dialogue:** the village chief and the training-ground portal are wired up; other NPCs and systems from the design archive are not yet ported to the 3D build.
+- **Saves:** stored in browser local storage.
 
 ## Repository Layout
 ```
-index.html           Entry point
-css/style.css        UI styling
+index.html           Entry point (3D game page)
+js3d/main3d.js       Game loop, input, combat, AI, dialogue, HUD
+js3d/scene3d.js      Procedural world, sky, props, characters, effects
 js/data.js           Content data (realms, roots, skills, monsters, NPCs, quests, scenes)
-js/engine.js         Engine layer (event bus, player state, karma, cultivation, combat formulas, economy, saves)
-js/world.js          World layer (scenes, entities, collision, input, rendering)
-js/ui.js             UI layer (HUD, panels, dialogue, task board, tribulation sequence, sound)
-js/worldscale.js    Real-world reference figures and the game's scale targets (single source)
-js/worldgen.js      Seeded mainland coastline, terrain noise, and biome classification
-js/planet.js        Planet scene: chunk streaming, beasts per biome, flight, ascent
-js/cosmos.js        Galaxy generator, star systems, orbit view, star map, interstellar travel
-js/icons.js         Icon map: AI-generated art in assets/art/icons (see CREDITS.md)
-js/main.js           Startup and new-game flow
-docs/TEAM.md         Specialist team charter and iron rules
-docs/STAFFING.md     Phased staffing plan
-docs/ARCHIVE_UE5.md  Full UE5 development archive (design reference)
-UE5/                UE5 production scaffold (XiuXian.uproject, Source/, Config/, Content/); see UE5/README.md
-tools/build_ue5_scaffold.py  Generates the UE5 scaffold from the archive
+js/engine.js         Engine layer (player state, combat formulas, cultivation, economy, saves)
+vendor/three/        Vendored Three.js 0.170.0 (MIT)
+tests/run.js         Headless logic tests
+tools/               UE5 scaffold generator
+UE5/                 Unreal Engine 5 project scaffold (separate track)
+docs/                Design archive and team notes
 ```
-
-## Roadmap
-- [x] MVP: starter village + training ground + experience-based leveling
-- [x] Core loop: cave, market, alchemy room, inventory, saves
-- [x] Payoff: breakthrough and tribulation presentation (prototype)
-- [x] Mainland (1,000 km²) in an Endless Sea, with biomes, flight by realm, orbit, and star-map travel (prototype)
-- [ ] Content expansion: secret realms, tournament, more scenes and monsters
-- [x] UE5 project scaffold generated from the archive (not yet compiled in the editor)
-- [ ] UE5 3A migration (Lumen / Nanite / World Partition)
-
-## Icons and Credits
-All icons are original AI-generated art in `assets/art/icons` (256 px). Source images are in `assets/art/src`. Each asset is logged in `docs/AIGeneration/ASSET_LOG.md`.
-
-## License
-See LICENSE.
