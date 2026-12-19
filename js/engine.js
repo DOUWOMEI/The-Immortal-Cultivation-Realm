@@ -179,10 +179,10 @@ function doForge(){
 }
 
 /* ---------- 任务 ---------- */
-function questProgress(type, n=1){
+function questProgress(type, n=1, targetId=null){
   const q = QUESTS.find(x=>x.id===P.quests.active);
   if(!q) return;
-  if(q.type===type){
+  if(q.type===type && (!q.target || q.target===targetId)){
     P.quests.progress[q.id]=(P.quests.progress[q.id]||0)+n;
     if(P.quests.progress[q.id]>=q.count){
       P.quests.done.push(q.id);

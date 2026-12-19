@@ -9,6 +9,12 @@ python3 -m http.server 8000
 ```
 Then visit http://localhost:8000
 
+## Tests
+Headless logic tests (formulas, scene reachability, quests, breakthroughs, saves):
+```
+node tests/run.js
+```
+
 ## Controls
 | Key | Action |
 |---|---|

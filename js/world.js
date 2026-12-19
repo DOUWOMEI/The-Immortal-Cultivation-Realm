@@ -210,10 +210,9 @@ function killMonster(m){
   addStones(st); toast(`+${st} 灵石`);
   m.drops.forEach(([id,ch])=>{ if(Math.random()<ch) addItem(id,1); });
   if(P.finger.id==='devour'){ const h=Math.round(P.maxHp*0.08); P.hp=Math.min(P.maxHp,P.hp+h); }
-  questProgress('kill',1);
-  // 击杀计数（按 id）
+  // 击杀计数（按 id）— 任务按目标 id 结算，避免重复计数
   P.flags['kill_'+m.id]=(P.flags['kill_'+m.id]||0)+1;
-  if(m.def.id==='dragon' || m.def.id==='phoenix') questProgress('kill',1);
+  questProgress('kill',1,m.id);
   burst(m.x,m.y,'#facc15',26); shake=4;
   Bus.emit('Event.Combat.Ended',{monster:m.id});
   sfx('kill');

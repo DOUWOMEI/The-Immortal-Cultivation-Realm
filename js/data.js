@@ -192,12 +192,12 @@ const QUESTS = [
 /* ---------- 场景（档案 Appendix E §E.5：10 场景） ---------- */
 const SCENES = {
   village:  { name:'新手村',   sub:'L_NewbieVillage',  w:1200, h:800,  bg:'#1a2e1a', floor:'#243d24', portals:[{to:'sect',x:1150,y:400,label:'前往青云宗'}], monsters:[], desc:'120m×120m · 出生地' },
-  sect:     { name:'青云宗',   sub:'L_SectGate',       w:1400, h:900,  bg:'#1a2332', floor:'#232f45', portals:[{to:'village',x:50,y:450,label:'返回新手村'},{to:'cave',x:700,y:60,label:'前往洞府'},{to:'training',x:1350,y:450,label:'前往练武场'},{to:'market',x:700,y:850,label:'前往坊市'},{to:'tournament',x:700,y:60,label:'前往演武场'}], monsters:[], desc:'140m×140m · 宗门' },
-  cave:     { name:'洞府',     sub:'L_Cave',           w:800,  h:600,  bg:'#101820', floor:'#16202c', portals:[{to:'sect',x:750,y:300,label:'返回青云宗'}], monsters:[], desc:'36m×36m · 修炼静室 · 灵气浓郁' },
-  training: { name:'练武场',   sub:'L_TrainingGround', w:1100, h:750,  bg:'#2e1a1a', floor:'#3d2424', portals:[{to:'sect',x:50,y:375,label:'返回青云宗'}], monsters:['wolf','boar','snake','tiger'], desc:'80m×80m · 妖兽横行' },
+  sect:     { name:'青云宗',   sub:'L_SectGate',       w:1400, h:900,  bg:'#1a2332', floor:'#232f45', portals:[{to:'village',x:50,y:450,label:'返回新手村'},{to:'cave',x:700,y:60,label:'前往洞府'},{to:'training',x:1350,y:450,label:'前往练武场'},{to:'market',x:700,y:850,label:'前往坊市'},{to:'tournament',x:300,y:60,label:'前往演武场'}], monsters:[], desc:'140m×140m · 宗门' },
+  cave:     { name:'洞府',     sub:'L_Cave',           w:800,  h:600,  bg:'#101820', floor:'#16202c', portals:[{to:'sect',x:750,y:300,label:'返回青云宗'},{to:'breakthrough',x:60,y:300,label:'前往渡劫台'}], monsters:[], desc:'36m×36m · 修炼静室 · 灵气浓郁' },
+  training: { name:'练武场',   sub:'L_TrainingGround', w:1100, h:750,  bg:'#2e1a1a', floor:'#3d2424', portals:[{to:'sect',x:50,y:375,label:'返回青云宗'},{to:'secret',x:1050,y:80,label:'前往秘境'}], monsters:['wolf','boar','snake','tiger'], desc:'80m×80m · 妖兽横行' },
   market:   { name:'坊市',     sub:'L_MarketTown',     w:1300, h:850,  bg:'#2e2a1a', floor:'#3d3824', portals:[{to:'sect',x:50,y:425,label:'返回青云宗'},{to:'alchemy',x:1250,y:425,label:'前往炼丹房'}], monsters:[], desc:'160m×160m · 交易' },
   alchemy:  { name:'炼丹房',   sub:'L_AlchemyRoom',    w:800,  h:600,  bg:'#2e1a10', floor:'#3d2416', portals:[{to:'market',x:50,y:300,label:'返回坊市'}], monsters:[], desc:'24m×24m · 炼丹' },
-  secret:   { name:'秘境',     sub:'L_SecretRealm',    w:1500, h:1000, bg:'#1a1030', floor:'#241640', portals:[{to:'sect',x:750,y:950,label:'离开秘境'}], monsters:['fox','dragon','phoenix'], desc:'300m×300m · 危险与机缘' },
+  secret:   { name:'秘境',     sub:'L_SecretRealm',    w:1500, h:1000, bg:'#1a1030', floor:'#241640', portals:[{to:'training',x:750,y:950,label:'离开秘境'}], monsters:['fox','dragon','phoenix'], desc:'300m×300m · 危险与机缘' },
   tournament:{ name:'演武场',  sub:'L_Tournament',     w:1100, h:750,  bg:'#301a2e', floor:'#402440', portals:[{to:'sect',x:50,y:375,label:'返回青云宗'}], monsters:[], desc:'100m×100m · 宗门大比' },
   breakthrough:{ name:'渡劫台', sub:'L_Breakthrough',  w:900,  h:650,  bg:'#0a0a20', floor:'#141432', portals:[{to:'sect',x:450,y:600,label:'返回青云宗'}], monsters:[], desc:'60m×60m · 天劫' },
 };

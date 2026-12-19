@@ -1,0 +1,90 @@
+// Headless logic tests for 仙途 (no browser needed).
+// Run: node tests/run.js
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..');
+const load = f => fs.readFileSync(path.join(root, f), 'utf8');
+
+// Minimal browser shims so the pure-logic files can load in Node.
+global.window = {};
+const store = {};
+global.localStorage = {
+  getItem: k => (k in store ? store[k] : null),
+  setItem: (k, v) => { store[k] = String(v); },
+  removeItem: k => { delete store[k]; },
+};
+const toasts = [];
+global.toast = m => toasts.push(m);
+global.sfx = () => {};
+global.document = { getElementById: () => ({ getContext: () => ({}), width: 1280, height: 720, style: {}, addEventListener(){}, getBoundingClientRect: () => ({left:0,top:0,width:1280,height:720}) }) };
+global.addEventListener = () => {};
+global.canvas = null;
+
+// Load data + engine in one scope so `let P` is shared.
+const code = load('js/data.js') + '\n' + load('js/engine.js') + `
+;globalThis.__api = { REALMS, SCENES, QUESTS, NPCS, MONSTERS, SKILLS, ITEMS, ROOT_QUALITY, GOLDEN_FINGERS,
+  combatPower, attrsFromCP, expNeed, wuxingMult, calcDamage, realmLabel, profLevel,
+  newPlayer, recalcAttrs, gainExp, doBreakthrough, questProgress, addItem, removeItem,
+  saveGame, loadGame, clearSave, setP: v => { P = v; }, getP: () => P, rollRoot };`;
+new Function(code)();
+const A = globalThis.__api;
+
+let pass = 0, fail = 0;
+function ok(cond, name){ if(cond){ pass++; } else { fail++; console.log('FAIL:', name); } }
+function eq(a, b, name){ ok(JSON.stringify(a) === JSON.stringify(b), `${name} (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`); }
+
+// --- Data against the archive numbers ---
+eq(A.REALMS.map(r => r.peak), [30,150,800,4000,20000,100000,500000,2500000,12000000], 'major realm peak combat power');
+eq(A.combatPower(0,0), 10, 'Qi Refining layer 1 power');
+eq(A.combatPower(0,8), 30, 'Qi Refining layer 9 power');
+eq(A.combatPower(2,1), 440, 'Core Formation mid power (800*0.55)');
+eq(A.attrsFromCP(100), {hp:800,mp:400,atk:150,def:100,spd:40,spi:50}, 'attribute conversion');
+eq(A.wuxingMult('火','金'), 1.45, 'fire overcomes metal');
+eq(A.wuxingMult('金','水'), 1.3, 'metal generates water');
+eq(A.wuxingMult('水','金'), 1, 'water vs metal neutral');
+
+// --- Scene graph ---
+const seen = new Set(['village']); const q = ['village'];
+while(q.length){ const s = q.shift(); A.SCENES[s].portals.forEach(p=>{
+  ok(!!A.SCENES[p.to], `portal target exists: ${s} -> ${p.to}`);
+  if(!seen.has(p.to)){ seen.add(p.to); q.push(p.to); } }); }
+eq(Object.keys(A.SCENES).filter(k=>!seen.has(k)), [], 'every scene reachable from village');
+Object.entries(A.SCENES).forEach(([k,s])=>{
+  const pos = new Set(); s.portals.forEach(p=>{ const key=p.x+','+p.y; ok(!pos.has(key), `no overlapping portals in ${k}`); pos.add(key); });
+});
+
+// --- Quests ---
+A.QUESTS.forEach(qq => { if(qq.target) ok(A.MONSTERS.some(m=>m.id===qq.target) || qq.target==='elder', `quest target valid: ${qq.id}`); });
+A.setP(A.newPlayer('测试','山村孤儿',{qualityIdx:1,elements:['火'],strengths:[5]},A.GOLDEN_FINGERS[0]));
+A.recalcAttrs();
+A.getP().quests.active = 'q4';
+A.questProgress('kill', 1, 'wolf');
+eq(A.getP().quests.progress.q4 || 0, 0, 'dragon quest ignores wolf kills');
+A.questProgress('kill', 1, 'dragon');
+eq(A.getP().quests.done.includes('q4'), true, 'dragon quest completes on dragon kill');
+eq(A.getP().quests.active, 'q5', 'quest advances to next act');
+
+// --- Breakthrough progression ---
+A.setP(A.newPlayer('测试','山村孤儿',{qualityIdx:5,elements:[],strengths:[]},A.GOLDEN_FINGERS[0]));
+A.recalcAttrs();
+let steps = 0;
+while(A.getP().realm === 0 && steps < 50){ A.doBreakthrough(); steps++; }
+eq([A.getP().realm, A.getP().stage], [1,0], 'Qi Refining 9 breaks into Foundation Establishment');
+A.doBreakthrough(); A.doBreakthrough(); A.doBreakthrough();
+eq([A.getP().realm, A.getP().stage], [1,3], 'stage counter advances within a realm');
+eq(A.realmLabel(1,3), '筑基大圆满', 'realm label');
+eq(A.expNeed(0,0), 90, 'first-stage experience need');
+
+// --- Save / load roundtrip ---
+A.saveGame();
+const loaded = A.loadGame();
+eq([loaded.name, loaded.realm, loaded.stage], [A.getP().name, 1, 3], 'save roundtrip keeps progress');
+A.clearSave(); eq(A.loadGame(), null, 'clearSave removes save');
+
+// --- Root roll sanity ---
+for(let i=0;i<200;i++){ const r=A.rollRoot(); if(r.elements.length<1||r.elements.length>5){ ok(false,'root element count'); break; } }
+ok(true, 'root roll stays within 1–5 elements');
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

@@ -175,7 +175,7 @@ function renderAlchemy(){
   </div>
   <p class="hint">炼丹经验 ${P.prof.alchemy}。采集青芽草与玄铁以供炼制。</p>`;
 }
-function renderAlchemyRefresh(){ $('panel-body').innerHTML = renderAlchemy(); updateHUD(); if(P.alchemyCount>=3) questProgress('alchemy',0); }
+function renderAlchemyRefresh(){ $('panel-body').innerHTML = renderAlchemy(); updateHUD(); }
 
 function renderMap(){
   const rows = Object.entries(SCENES).map(([id,s])=>`<div class="row"><span class="nm">${s.name}</span><span class="ds">${s.desc}</span>${id===sceneId?'<span class="tag">当前</span>':`<button onclick="travel('${id}')">前往</button>`}</div>`).join('');
