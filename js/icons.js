@@ -239,6 +239,12 @@ const ICON_RASTER = {
   ui_tribulation: 'assets/art/icons/ui_tribulation.png',
   ui_arena: 'assets/art/icons/ui_arena.png',
   ui_coins: 'assets/art/icons/ui_coins.png',
+  ui_tasks: 'assets/art/icons/ui_tasks.png',
+  ui_house: 'assets/art/icons/ui_house.png',
+  ui_tree: 'assets/art/icons/ui_tree.png',
+  ui_shrine: 'assets/art/icons/ui_shrine.png',
+  ui_rock: 'assets/art/icons/ui_rock.png',
+  ui_gate: 'assets/art/icons/ui_gate.png',
   talisman: 'assets/art/icons/talisman.png',
 };
 /* Inline SVG markup for HTML panels (tinted by `color`). */
