@@ -261,6 +261,16 @@ const ICON_RASTER = {
   beast_core: 'assets/art/icons/beast_core.png',
   flame_seed: 'assets/art/icons/flame_seed.png',
   skill_burst: 'assets/art/icons/skill_burst.png',
+  npc_player: 'assets/art/icons/npc_player.png',
+  mon_dragon: 'assets/art/icons/mon_dragon.png',
+  mon_phoenix: 'assets/art/icons/mon_phoenix.png',
+  prof_alchemy: 'assets/art/icons/prof_alchemy.png',
+  prof_forge: 'assets/art/icons/prof_forge.png',
+  prof_talisman: 'assets/art/icons/prof_talisman.png',
+  prof_brewer: 'assets/art/icons/prof_brewer.png',
+  prof_chef: 'assets/art/icons/prof_chef.png',
+  gf_chaos_orb: 'assets/art/icons/gf_chaos_orb.png',
+  gf_devour: 'assets/art/icons/gf_devour.png',
   talisman: 'assets/art/icons/talisman.png',
 };
 /* Inline SVG markup for HTML panels (tinted by `color`). */
