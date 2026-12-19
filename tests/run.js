@@ -86,10 +86,10 @@ const used = new Set();
   (Array.isArray(list) ? list : Object.values(list)).forEach(x => used.add(x.icon));
 });
 used.delete(undefined);
-const missingIcons = [...used].filter(k => !A.ICON_PATHS[k]);
-ok(missingIcons.length === 0, 'all data icon keys exist (missing: ' + missingIcons.join(',') + ')');
-const iconsWithoutPath = Object.entries(A.ICON_PATHS).filter(([k,v]) => !v.length).map(([k]) => k);
-ok(iconsWithoutPath.length === 0, 'every icon has path data');
+const iconFiles = new Set(fs.readdirSync(path.join(root,'assets/art/icons')).map(f => f.replace(/\.png$/,'')));
+const missingIcons = [...used].filter(k => !iconFiles.has(k));
+ok(missingIcons.length === 0, 'all data icon keys have AI art files (missing: ' + missingIcons.join(',') + ')');
+ok(!/game-icons|CC BY/.test(fs.readFileSync(path.join(root,'js/icons.js'),'utf8')), 'no CC BY icon source remains in js/icons.js');
 ok(/\p{Extended_Pictographic}/u.test(fs.readFileSync(path.join(root,'js/data.js'),'utf8')) === false, 'no emoji left in data.js');
 
 // --- Damage: no attack collapses to 1 against a tough defender ---

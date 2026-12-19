@@ -60,7 +60,7 @@ js/worldscale.js    Real-world reference figures and the game's scale targets (s
 js/worldgen.js      Seeded mainland coastline, terrain noise, and biome classification
 js/planet.js        Planet scene: chunk streaming, beasts per biome, flight, ascent
 js/cosmos.js        Galaxy generator, star systems, orbit view, star map, interstellar travel
-js/icons.js         Generated game-icon set (CC BY 3.0, see CREDITS.md)
+js/icons.js         Icon map: AI-generated art in assets/art/icons (see CREDITS.md)
 js/main.js           Startup and new-game flow
 docs/TEAM.md         Specialist team charter and iron rules
 docs/STAFFING.md     Phased staffing plan
@@ -79,8 +79,7 @@ tools/build_ue5_scaffold.py  Generates the UE5 scaffold from the archive
 - [ ] UE5 3A migration (Lumen / Nanite / World Partition)
 
 ## Icons and Credits
-Game icons are from game-icons.net under CC BY 3.0 (authors are credited in `CREDITS.md`).
-Regenerate `js/icons.js` with `tools/build_icons.py` after cloning https://github.com/game-icons/icons.
+All icons are original AI-generated art in `assets/art/icons` (256 px). Source images are in `assets/art/src`. Each asset is logged in `docs/AIGeneration/ASSET_LOG.md`.
 
 ## License
 See LICENSE.

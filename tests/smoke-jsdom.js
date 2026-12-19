@@ -49,8 +49,8 @@ setTimeout(() => {
     closePanel(); buildScene('training'); keys['d']=true; for(let i=0;i<60;i++){ update(0.05); draw(); } keys['d']=false;
     for(let i=0;i<60;i++){ tryAttack(); update(0.05); draw(); }
     out.kills = P.kills; out.exp = P.exp;
-    togglePanel('inventory'); out.invIcons = document.querySelectorAll('#panel-body svg.ico').length; closePanel();
-    out.skillIcons = document.querySelectorAll('#skillbar svg.ico').length;
+    togglePanel('inventory'); out.invIcons = document.querySelectorAll('#panel-body .ico').length; closePanel();
+    out.skillIcons = document.querySelectorAll('#skillbar .ico').length;
     showEnding(); out.endingShown = document.getElementById('ending').style.display; closeEnding();
     // planet: walk, stream chunks, flight gating, orbit, star map, travel
     buildScene('planet'); out.planetScene = sceneId;
