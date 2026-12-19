@@ -27,7 +27,12 @@ node tests/smoke-jsdom.js
 | Space | Dodge (invulnerability frames) |
 | Tab | Lock onto nearest beast |
 | 1–4 | Cast skills |
-| E | Interact (NPCs, portals, gathering, tribulation, meditation) |
+| E | Interact (NPCs, portals, gathering, tribulation, meditation); confirm in star map |
+| G | Ground flight on the planet (Foundation Establishment and above) |
+| R | Ascend into orbit from the planet (Golden Core and above) |
+| N | Open the star map in orbit (Nascent Soul and above) |
+| Arrow keys / WASD in star map | Move the cursor across the galaxy |
+| Esc / B in star map; Esc / E in orbit | Back to orbit from the star map, or back to the planet from orbit |
 | I / C / M / F | Inventory / Character / Map / Alchemy room |
 | Esc | Pause / save |
 
@@ -40,6 +45,8 @@ Village beasts → Join the sect → Sect tasks → Secret-realm dragon → Alch
 - **Golden fingers:** 8 possible traits, one randomly granted at start.
 - **Karma and alignment:** kills and deeds shift the player toward righteous or demonic alignment.
 - **Saves:** stored in browser local storage, autosaved every 2 seconds.
+- **Endless planet:** the planet is generated procedurally from a fixed seed, in 24×24-tile chunks, with oceans covering about 60% of the surface. Beasts spawn by biome. See `docs/WORLD_SCALE.md`.
+- **Nine-Heaven Star River:** a 64×64-sector galaxy in nine rings. Spiritual density rises toward the centre (×1.0 at the rim, ×2.2 at the centre), and experience gains scale with the current system's density.
 
 ## Repository Layout
 ```
@@ -49,6 +56,10 @@ js/data.js           Content data (realms, roots, skills, monsters, NPCs, quests
 js/engine.js         Engine layer (event bus, player state, karma, cultivation, combat formulas, economy, saves)
 js/world.js          World layer (scenes, entities, collision, input, rendering)
 js/ui.js             UI layer (HUD, panels, dialogue, task board, tribulation sequence, sound)
+js/worldgen.js      Seeded terrain noise and biome classification for the endless planet
+js/planet.js        Planet scene: chunk streaming, beasts per biome, flight, ascent
+js/cosmos.js        Galaxy generator, star systems, orbit view, star map, interstellar travel
+js/icons.js         Generated game-icon set (CC BY 3.0, see CREDITS.md)
 js/main.js           Startup and new-game flow
 docs/TEAM.md         Specialist team charter and iron rules
 docs/STAFFING.md     Phased staffing plan
@@ -59,6 +70,7 @@ docs/ARCHIVE_UE5.md  Full UE5 development archive (design reference)
 - [x] MVP: starter village + training ground + experience-based leveling
 - [x] Core loop: cave, market, alchemy room, inventory, saves
 - [x] Payoff: breakthrough and tribulation presentation (prototype)
+- [x] Endless planet with biomes, flight by realm, orbit, and star-map travel (prototype)
 - [ ] Content expansion: secret realms, tournament, more scenes and monsters
 - [ ] UE5 3A migration (Lumen / Nanite / World Partition)
 
