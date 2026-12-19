@@ -297,6 +297,7 @@ function enterScene(key) {
 function createPlayerEntity() {
   const rig = RIG.buildHero();
   const root = new THREE.Group();
+  root.rotation.order = 'YXZ';   // 先后仰（本地），再转向
   root.add(rig.root);
   const aura = SC.makeAura(0x7dd3fc, 0.95);
   root.add(aura);
@@ -310,6 +311,7 @@ function createPlayerEntity() {
     dodge: null, dodgeCd: 0, iframes: 0, hurtT: 0, castCd: 0,
     down: false, lock: null,
     y: 0, vy: 0, crouch: false, held: null, holdT: 0, skipRelease: false, punchSide: 1, throwT: 0,
+    prone: false, proneK: 0, shakeT: 0,
     pose: clonePose(RIG.IDLE),
   };
 }
@@ -533,7 +535,7 @@ const MOVES = {
   ] },
 };
 function startMove(name) {
-  if (mode !== 'local' || !pl || pl.down || pl.dodge || pl.action || dialogOpen || panelOpen) return false;
+  if (mode !== 'local' || !pl || pl.down || pl.dodge || pl.action || pl.prone || dialogOpen || panelOpen) return false;
   const d = MOVES[name];
   if (pl.lock && !pl.lock.dead) pl.rot = Math.atan2(pl.lock.x - pl.x, pl.lock.z - pl.z);
   else faceNearestTarget(3.0);
@@ -543,9 +545,19 @@ function startMove(name) {
 function punch() {
   if (startMove(pl && pl.punchSide > 0 ? 'punchR' : 'punchL')) pl.punchSide = -pl.punchSide;
 }
+function toggleProne() {
+  if (mode !== 'local' || !pl || pl.down || pl.y > 0.001 || pl.action || pl.dodge || dialogOpen || panelOpen) return;
+  pl.prone = !pl.prone;
+  if (pl.prone) { pl.crouch = false; pl.lock = null; toast('躺下 · 再按 Z 起身'); }
+  else toast('起身');
+}
+function headShake() {
+  if (mode !== 'local' || !pl || pl.down || dialogOpen || panelOpen) return;
+  pl.shakeT = 0.9;
+}
 function jump() {
   if (mode !== 'local' || !pl || pl.down || pl.dodge || dialogOpen || panelOpen) return;
-  if (pl.y > 0.001 || pl.crouch) return;
+  if (pl.y > 0.001 || pl.crouch || pl.prone) return;
   pl.vy = 8.5;
   pl.action = null; pl.buffered = false;
 }
@@ -756,7 +768,9 @@ function updatePlayer(dt) {
   if (pl.comboT > 0) { pl.comboT -= dt; if (pl.comboT <= 0) pl.combo = 0; }
   if (pl.down) return;
   if (pl.lock && (pl.lock.dead || Math.hypot(pl.lock.x - pl.x, pl.lock.z - pl.z) > 30)) pl.lock = null;
-  pl.crouch = !!keys['control'] && pl.y <= 0.001 && !pl.action;
+  pl.crouch = !!keys['control'] && pl.y <= 0.001 && !pl.action && !pl.prone;
+  pl.proneK += ((pl.prone ? 1 : 0) - pl.proneK) * Math.min(1, dt * 6);
+  pl.shakeT = Math.max(0, pl.shakeT - dt);
 
   if (pl.dodge) {
     pl.dodge.t += dt;
@@ -767,7 +781,7 @@ function updatePlayer(dt) {
   } else {
     const inp = inputDir();
     const grounded = pl.y <= 0.001;
-    let cap = pl.crouch ? 2.6 : (keys['shift'] ? 8.4 : 5.2);
+    let cap = pl.prone ? 1.0 : pl.crouch ? 2.6 : (keys['shift'] ? 8.4 : 5.2);
     if (!grounded) cap = Math.max(cap, 4.5);
     let tx = inp.x * cap * inp.mag, tz = inp.z * cap * inp.mag;
     if (pl.action) {
@@ -853,6 +867,7 @@ function targetPose(now) {
     p.bob = Math.abs(s) * 0.035 * m + Math.sin(now / 1000 * 2) * 0.008;
     p.lean = 0.07 * m;
     p.head = -0.03 + (pl.lock ? 0.08 : 0);
+    if (pl.shakeT > 0) p.headY = Math.sin(pl.shakeT * 14) * 0.55 * Math.min(1, pl.shakeT / 0.3);
     if (pl.crouch) Object.assign(p, { bob: -0.36, lean: 0.4, legR: -0.95, shinR: 1.5, legL: -0.95, shinL: 1.5, armR: [-0.3, 0, -0.2], armL: [-0.3, 0, 0.2] });
     if (pl.held) Object.assign(p, { armR: [-1.05, 0, 0.25], foreR: -0.9, armL: [-1.05, 0, -0.25], foreL: -0.9 });
     if (pl.throwT > 0) Object.assign(p, { armR: [-1.6, 0, 0.1], foreR: -0.1, armL: [-1.2, 0, -0.3], foreL: -0.4 });
@@ -874,7 +889,8 @@ function updatePose(dt) {
     }
   }
   RIG.applyPose(pl.rig, cur);
-  pl.root.position.set(pl.x, SC.groundHeight(pl.x, pl.z) + pl.y, pl.z);
+  pl.root.position.set(pl.x, SC.groundHeight(pl.x, pl.z) + pl.y + 0.22 * pl.proneK, pl.z);
+  pl.root.rotation.x = -(Math.PI / 2) * 0.96 * pl.proneK;   // 躺下：绕本地 X 轴后仰
   pl.root.rotation.y = pl.rot;
   pl.aura.material.opacity = 0.35 + Math.sin(performance.now() / 300) * 0.12;
 }
@@ -1189,6 +1205,8 @@ window.addEventListener('keydown', e => {
   if (k === 'j') startAttack();
   else if (k === ' ') jump();
   else if (k === 'x') dodge();
+  else if (k === 'z') toggleProne();
+  else if (k === 'q') headShake();
   else if (k === 'k') startMove('kick');
   else if (k === 'i') punch();
   else if (k === 'f') { if (!tryGrab() && pl && pl.held) pl.holdT = 0; }
@@ -1287,7 +1305,7 @@ window.__xiu3d = {
   get mode() { return mode; }, get trans() { return !!trans; }, descend, ascend,
   get P() { return P; }, get pl() { return pl; }, get mons() { return mons; },
   enterScene, keys, cam, camera, interact, castFireball, startAttack, dodge, toggleLock,
-  jump, startMove, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
+  jump, startMove, toggleProne, headShake, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
   beginNewGame, AREAS,
   get area() { return currentArea; }, renderer,
 };

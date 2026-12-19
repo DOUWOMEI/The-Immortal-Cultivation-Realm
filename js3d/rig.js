@@ -181,6 +181,7 @@ function applyPose(rig, p) {
   rig.spine.rotation.z = (p.sideZ || 0);
   rig.spine.rotation.x += p.spine || 0;
   rig.head.rotation.x = p.head || 0;
+  rig.head.rotation.y = p.headY || 0;
   rig.armR.rotation.set(...p.armR);
   rig.foreR.rotation.x = p.foreR;
   rig.armL.rotation.set(...p.armL);

@@ -29,6 +29,8 @@ node tests/run.js
 | I | Punch (alternates right and left) |
 | F | Pick up a loose object; press F again and hold to charge, release to throw |
 | X | Dodge with brief invulnerability |
+| Z | Lie down / get up (crawl slowly while prone) |
+| Q | Head shake (gesture) |
 | Tab | Lock on to the nearest beast |
 | 1 | Fireball (costs mana, short cooldown) |
 | E | Talk to an NPC, or use a portal |
@@ -41,7 +43,7 @@ node tests/run.js
 - **Art:** hero, monsters and spirit pines are AI-generated sprites (see `docs/AIGeneration/ASSET_LOG.md`, rights pending); terrain, sky, rocks and buildings are procedural.
 - **Combat:** beasts wander, aggro, chase, telegraph attacks, drop items and stones, and respawn. Thrown objects deal impact damage from kinetic energy (½·mass·speed²); objects take damage too and break.
 - **Physics:** gravity, jumps, landings and projectile motion are integrated per frame (`js3d/physics.js`, unit-tested in `tests/run.js`).
-- **Not yet built:** climbing, lying down, kicks and punches with separate hit reactions per limb, sword flight, and travel into space.
+- **Not yet built:** climbing, sword flight, travel into space, and per-limb hit reactions.
 - **Quests:** the first quest (defeat wolves) is tracked on the HUD.
 - **Dialogue:** the village chief and the training-ground portal are wired up; other NPCs and systems from the design archive are not yet ported to the 3D build.
 - **Saves:** stored in browser local storage.
