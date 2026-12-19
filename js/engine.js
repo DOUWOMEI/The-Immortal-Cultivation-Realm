@@ -92,7 +92,7 @@ function checkBreakthroughReady(){
     if(!P.flags.breakReady){
       P.flags.breakReady = true;
       Bus.emit('Event.Realm.BreakthroughReady', {realm:P.realm, stage:P.stage});
-      toast('⚡ 修炼经验已满！前往【渡劫台】突破！');
+      toast('修炼经验已满！前往【渡劫台】突破！');
       sfx('levelup');
     }
   }
@@ -188,7 +188,7 @@ function questProgress(type, n=1, targetId=null){
     P.quests.progress[q.id]=(P.quests.progress[q.id]||0)+n;
     if(P.quests.progress[q.id]>=q.count){
       P.quests.done.push(q.id);
-      toast(`🎉 任务完成：${q.name}！`);
+      toast(`任务完成：${q.name}！`);
       if(q.reward.exp) gainExp(q.reward.exp,'任务奖励');
       if(q.reward.stones) addStones(q.reward.stones);
       const idx = QUESTS.findIndex(x=>x.id===q.id);

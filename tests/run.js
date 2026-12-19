@@ -22,12 +22,12 @@ global.addEventListener = () => {};
 global.canvas = null;
 
 // Load data + engine in one scope so `let P` is shared.
-const code = load('js/data.js') + '\n' + load('js/engine.js') + `
+const code = load('js/data.js') + '\n' + load('js/icons.js') + '\n' + load('js/engine.js') + `
 ;globalThis.__api = { REALMS, SCENES, QUESTS, NPCS, MONSTERS, SKILLS, ITEMS, ROOT_QUALITY, GOLDEN_FINGERS,
   combatPower, attrsFromCP, expNeed, wuxingMult, calcDamage, realmLabel, profLevel,
   newPlayer, recalcAttrs, gainExp, doBreakthrough, questProgress, addItem, removeItem,
   saveGame, loadGame, clearSave, setP: v => { P = v; }, getP: () => P, rollRoot,
-  SECT_TASKS, acceptTask, claimTask, recordTaskKill, taskProgress };`;
+  SECT_TASKS, acceptTask, claimTask, recordTaskKill, taskProgress, ICON_PATHS, PROFESSIONS };`;
 new Function(code)();
 const A = globalThis.__api;
 
@@ -76,6 +76,18 @@ A.doBreakthrough(); A.doBreakthrough(); A.doBreakthrough();
 eq([A.getP().realm, A.getP().stage], [1,3], 'stage counter advances within a realm');
 eq(A.realmLabel(1,3), '筑基大圆满', 'realm label');
 eq(A.expNeed(0,0), 90, 'first-stage experience need');
+
+// --- Icons: every icon key used by the data exists in the icon set ---
+const used = new Set();
+[A.ITEMS, A.SKILLS, A.GOLDEN_FINGERS, A.PROFESSIONS, A.MONSTERS, A.NPCS].forEach(list => {
+  (Array.isArray(list) ? list : Object.values(list)).forEach(x => used.add(x.icon));
+});
+used.delete(undefined);
+const missingIcons = [...used].filter(k => !A.ICON_PATHS[k]);
+ok(missingIcons.length === 0, 'all data icon keys exist (missing: ' + missingIcons.join(',') + ')');
+const iconsWithoutPath = Object.entries(A.ICON_PATHS).filter(([k,v]) => !v.length).map(([k]) => k);
+ok(iconsWithoutPath.length === 0, 'every icon has path data');
+ok(/\p{Extended_Pictographic}/u.test(fs.readFileSync(path.join(root,'js/data.js'),'utf8')) === false, 'no emoji left in data.js');
 
 // --- Damage: no attack collapses to 1 against a tough defender ---
 const weak = A.calcDamage({atk:23,realm:0,stage:0,el:'火'}, {atk:0,def:500,realm:1,stage:0,el:'金'}, '金');

@@ -48,7 +48,7 @@ function updateHUD(){
   $('hud-name').textContent = P.name;
   $('hud-realm').textContent = realmLabel(P.realm,P.stage);
   $('hud-cp').textContent = `战力 ${P.cp}`;
-  $('hud-stones').textContent = `💎 ${P.stones}`;
+  $('hud-stones').innerHTML = `${iconSVG('ui_coins','#67e8f9',14)} ${P.stones}`;
   $('hud-stance').textContent = `${P.stance>=60?'正道':P.stance<=-60?'魔道':'中立'} · 业力 ${P.karma}`;
   $('hud-hp-txt').textContent = `${Math.round(P.hp)}/${P.maxHp}`;
   $('hud-mp-txt').textContent = `${Math.round(P.mp)}/${P.maxMp}`;
@@ -60,7 +60,7 @@ function updateHUD(){
   P.skills.forEach((sid,i)=>{
     const sk = SKILLS.find(s=>s.id===sid);
     const d = document.createElement('div'); d.className='skill';
-    d.innerHTML = `<div class="k">${i+1}</div><div class="ic">${sk.icon}</div><div class="nm">${sk.name}</div>`+
+    d.innerHTML = `<div class="k">${i+1}</div><div class="ic">${iconSVG(sk.icon,'#fde68a',34)}</div><div class="nm">${sk.name}</div>`+
       ((sk._cd||0)>0?`<div class="cd">${sk._cd.toFixed(1)}</div>`:'');
     d.onclick=()=>useSkill(i);
     bar.appendChild(d);
@@ -103,13 +103,13 @@ function renderInventory(){
     const it = ITEMS[id]; if(!it) return '';
     const useable = ['丹药','法器','防具'].includes(it.type);
     return `<div class="row" style="border-color:${QUALITY[it.q||0].color}">
-      <span class="ic">${it.icon}</span><span class="nm" style="color:${QUALITY[it.q||0].color}">${it.name} ×${n}</span>
+      <span class="ic">${iconSVG(it.icon,QUALITY[it.q||0].color,26)}</span><span class="nm" style="color:${QUALITY[it.q||0].color}">${it.name} ×${n}</span>
       <span class="ds">${it.desc}</span>
       ${useable? `<button onclick="useItem('${id}')">${it.type==='丹药'?'服用':'装备'}</button>`:''}
       ${it.type==='货币'?'':`<button onclick="sellItem('${id}')">出售 ${Math.round(itemPrice(id)*0.5)}</button>`}
     </div>`;
   }).join('');
-  return `<h2>储物袋 · 灵石 💎${P.stones}</h2><div class="list">${rows||'<p>空空如也</p>'}</div>
+  return `<h2>储物袋 · 灵石 ${iconSVG('ui_coins','#67e8f9',18)}${P.stones}</h2><div class="list">${rows||'<p>空空如也</p>'}</div>
   <p class="hint">装备：武器 ${ITEMS[P.equipped.weapon].name} · 护甲 ${ITEMS[P.equipped.armor].name}</p>`;
 }
 function useItem(id){
@@ -137,15 +137,15 @@ function renderCharacter(){
   const r = ROOT_QUALITY[P.root.qualityIdx];
   const roots = P.root.elements.map((e,i)=>`<span class="tag" style="color:${ELEMENT_COLOR[e]}">${e}·${P.root.strengths[i]}</span>`).join(' ');
   const f = P.finger;
-  const profs = PROFESSIONS.map(p=>`<div class="kv"><span>${p.icon} ${p.name}</span><span>${PROF_TITLES[profLevel(P.prof[p.id])-1]} (${P.prof[p.id]})</span></div>`).join('');
-  const skills = P.skills.map(id=>{const s=SKILLS.find(x=>x.id===id);return `<span class="tag">${s.icon}${s.name}</span>`}).join(' ');
+  const profs = PROFESSIONS.map(p=>`<div class="kv"><span>${iconSVG(p.icon,'#fde68a',16)} ${p.name}</span><span>${PROF_TITLES[profLevel(P.prof[p.id])-1]} (${P.prof[p.id]})</span></div>`).join('');
+  const skills = P.skills.map(id=>{const s=SKILLS.find(x=>x.id===id);return `<span class="tag">${iconSVG(s.icon,'#fde68a',14)}${s.name}</span>`}).join(' ');
   return `<h2>${P.name} · ${realmLabel(P.realm,P.stage)}</h2>
   <div class="grid2">
     <div>
       <div class="kv"><span>出身</span><span>${P.origin}</span></div>
       <div class="kv"><span>灵根</span><span>${r.name}（${r.desc}）</span></div>
       <div class="kv"><span>五行</span><span>${roots}</span></div>
-      <div class="kv"><span>金手指</span><span>${f.icon} ${f.name}：${f.desc}</span></div>
+      <div class="kv"><span>金手指</span><span>${iconSVG(f.icon,'#fde68a',16)} ${f.name}：${f.desc}</span></div>
       <div class="kv"><span>立场</span><span>${P.stance>=60?'正道':P.stance<=-60?'魔道':'中立'}（${P.stance}）</span></div>
       <div class="kv"><span>业力</span><span>${P.karma}</span></div>
       <div class="kv"><span>宗门</span><span>${P.sect.joined? SECT_RANKS[P.sect.rank]+' · 贡献 '+P.sect.contrib : '未入宗'}</span></div>
@@ -170,8 +170,8 @@ function renderAlchemy(){
   const lv = profLevel(P.prof.alchemy);
   return `<h2>炼丹房 · 炼丹师 ${PROF_TITLES[lv-1]}</h2>
   <div class="list">
-    <div class="row"><span class="ic">💊</span><span class="nm">聚气丹</span><span class="ds">消耗 2 株青芽草 · 成功率 ${Math.round((0.6+(P.finger.id==='danfire'?0.25:0)+(lv-1)*0.05)*100)}% · 库存青芽草 ${herbs}</span><button ${herbs<2?'disabled':''} onclick="doAlchemy();renderAlchemyRefresh()">炼制</button></div>
-    <div class="row"><span class="ic">⚔️</span><span class="nm">玄铁剑</span><span class="ds">消耗 2 块玄铁 · 成功率 70% · 库存玄铁 ${ores}</span><button ${ores<2?'disabled':''} onclick="doForge();renderAlchemyRefresh()">炼器</button></div>
+    <div class="row"><span class="ic">${iconSVG('pill_exp','#fde68a',26)}</span><span class="nm">聚气丹</span><span class="ds">消耗 2 株青芽草 · 成功率 ${Math.round((0.6+(P.finger.id==='danfire'?0.25:0)+(lv-1)*0.05)*100)}% · 库存青芽草 ${herbs}</span><button ${herbs<2?'disabled':''} onclick="doAlchemy();renderAlchemyRefresh()">炼制</button></div>
+    <div class="row"><span class="ic">${iconSVG('sword_iron','#fde68a',26)}</span><span class="nm">玄铁剑</span><span class="ds">消耗 2 块玄铁 · 成功率 70% · 库存玄铁 ${ores}</span><button ${ores<2?'disabled':''} onclick="doForge();renderAlchemyRefresh()">炼器</button></div>
   </div>
   <p class="hint">炼丹经验 ${P.prof.alchemy}。采集青芽草与玄铁以供炼制。</p>`;
 }
@@ -185,8 +185,8 @@ function travel(id){ closePanel(); buildScene(id); toast(`抵达【${sceneDef().
 
 function renderShop(){
   const buy = ['herb_low','ore_low','pill_exp','pill_heal','wine','food','sword_iron','armor_iron','pill_break','herb_mid','ore_mid','talisman'];
-  const rows = buy.map(id=>{const it=ITEMS[id]; const p=itemPrice(id); return `<div class="row" style="border-color:${QUALITY[it.q||0].color}"><span class="ic">${it.icon}</span><span class="nm">${it.name}</span><span class="ds">${it.desc}</span><button onclick="buyItem('${id}')">购买 ${p}💎</button></div>`}).join('');
-  return `<h2>万宝楼 · 灵石 💎${P.stones}</h2><div class="list">${rows}</div>`;
+  const rows = buy.map(id=>{const it=ITEMS[id]; const p=itemPrice(id); return `<div class="row" style="border-color:${QUALITY[it.q||0].color}"><span class="ic">${iconSVG(it.icon,QUALITY[it.q||0].color,26)}</span><span class="nm">${it.name}</span><span class="ds">${it.desc}</span><button onclick="buyItem('${id}')">购买 ${p} ${iconSVG('ui_coins','#67e8f9',13)}</button></div>`}).join('');
+  return `<h2>万宝楼 · 灵石 ${iconSVG('ui_coins','#67e8f9',18)}${P.stones}</h2><div class="list">${rows}</div>`;
 }
 function buyItem(id){
   const p = itemPrice(id);
@@ -199,7 +199,7 @@ function buyItem(id){
 let dialogOpen = null;
 function openDialogue(npc){
   dialogOpen = npc;
-  $('dlg-name').textContent = `${npc.icon} ${npc.name} · ${npc.role}`;
+  $('dlg-name').innerHTML = `${iconSVG(npc.icon,'#7dd3fc',18)} ${npc.name} · ${npc.role}`;
   $('dlg-text').textContent = npc.dialog;
   const ch = $('dlg-choices'); ch.innerHTML='';
   npc.choices.forEach(c=>{
@@ -268,7 +268,7 @@ function showBreakthroughCinematic(){
   // 主线第七幕：统计大境界
   if(P.quests.active==='q7'){
     P.quests.progress.q7 = P.realm;
-    if(P.realm>=8){ P.quests.done.push('q7'); P.quests.active=null; toast('🎉 飞升仙界！主线完成'); }
+    if(P.realm>=8){ P.quests.done.push('q7'); P.quests.active=null; toast('飞升仙界！主线完成'); }
   }
   updateHUD(); saveGame();
 }

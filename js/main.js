@@ -21,7 +21,7 @@ function renderPreview(){
     <div class="kv"><span>出身</span><span>${rolledOrigin}</span></div>
     <div class="kv"><span>灵根</span><span>${r.name}　${r.desc}</span></div>
     <div class="kv"><span>五行</span><span>${roots}</span></div>
-    <div class="kv"><span>金手指</span><span>${selectedFinger.icon} ${selectedFinger.name}：${selectedFinger.desc}</span></div>`;
+    <div class="kv"><span>金手指</span><span>${iconSVG(selectedFinger.icon,'#fde68a',16)} ${selectedFinger.name}：${selectedFinger.desc}</span></div>`;
 }
 function startNewGame(){
   clearSave();

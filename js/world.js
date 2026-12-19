@@ -46,17 +46,17 @@ function buildScene(id){
   }
   // 装饰（有碰撞！铁律：可见即有碰撞）
   const decor = [
-    {x:120,y:120,w:60,h:40,label:'🏠'}, {x:s.w-180,y:120,w:60,h:40,label:'🌲'},
-    {x:120,y:s.h-160,w:60,h:40,label:'🌲'}, {x:s.w-180,y:s.h-160,w:60,h:40,label:'🏠'},
-    {x:s.w/2-30,y:100,w:60,h:36,label:'⛩️'}, {x:s.w/2-30,y:s.h-136,w:60,h:36,label:'🪨'},
+    {x:120,y:120,w:60,h:40,label:'ui_house'}, {x:s.w-180,y:120,w:60,h:40,label:'ui_tree'},
+    {x:120,y:s.h-160,w:60,h:40,label:'ui_tree'}, {x:s.w-180,y:s.h-160,w:60,h:40,label:'ui_house'},
+    {x:s.w/2-30,y:100,w:60,h:36,label:'ui_gate'}, {x:s.w/2-30,y:s.h-136,w:60,h:36,label:'ui_rock'},
   ];
   decor.forEach(d=> entities.push({kind:'prop', ...d, r:30}));
   // 洞府灵泉 / 炼丹炉等交互点
-  if(id==='cave') entities.push({kind:'interact', id:'meditate', x:s.w/2, y:s.h/2, r:30, label:'🧘 打坐修炼（按住 E）', icon:'⛲'});
-  if(id==='alchemy') entities.push({kind:'interact', id:'furnace', x:s.w/2, y:s.h/2, r:30, label:'⚗️ 炼丹炉（按 E）', icon:'🔥'});
-  if(id==='breakthrough') entities.push({kind:'interact', id:'tribulation', x:s.w/2, y:s.h/2, r:34, label:'⚡ 渡劫台（按 E 突破）', icon:'⚡'});
-  if(id==='tournament') entities.push({kind:'interact', id:'arena', x:s.w/2, y:s.h/2, r:34, label:'⚔️ 演武场（按 E 挑战）', icon:'⚔️'});
-  if(id==='sect') entities.push({kind:'interact', id:'tasks', x:s.w/2+150, y:s.h/2, r:26, label:'📋 任务板（按 E）', icon:'📋'});
+  if(id==='cave') entities.push({kind:'interact', id:'meditate', x:s.w/2, y:s.h/2, r:30, label:'打坐修炼（按住 E）', icon:'ui_meditate'});
+  if(id==='alchemy') entities.push({kind:'interact', id:'furnace', x:s.w/2, y:s.h/2, r:30, label:'炼丹炉（按 E）', icon:'ui_furnace'});
+  if(id==='breakthrough') entities.push({kind:'interact', id:'tribulation', x:s.w/2, y:s.h/2, r:34, label:'渡劫台（按 E 突破）', icon:'ui_tribulation'});
+  if(id==='tournament') entities.push({kind:'interact', id:'arena', x:s.w/2, y:s.h/2, r:34, label:'演武场（按 E 挑战）', icon:'ui_arena'});
+  if(id==='sect') entities.push({kind:'interact', id:'tasks', x:s.w/2+150, y:s.h/2, r:26, label:'任务板（按 E）', icon:'ui_tasks'});
   player.x = s.w/2; player.y = s.h/2 + 80;
   cam.x = player.x - W/2; cam.y = player.y - H/2;
   Bus.emit('Event.Scene.Changed', {scene:id});
@@ -234,7 +234,7 @@ function hurtPlayer(dmg, from){
   if(P.hp<=0){
     P.hp=1; // 爽文：不死，跌境惩罚
     addKarma(-5,'重伤濒死');
-    toast('💀 你重伤濒死，被人救回！修为受损…');
+    toast('你重伤濒死，被人救回！修为受损…');
     P.exp = Math.max(0, P.exp-50);
     player.x = sceneDef().w/2; player.y=sceneDef().h/2;
     Bus.emit('Event.Player.Died',{});
@@ -285,7 +285,7 @@ function tryTournament(){
   opp.hp=a.hp; opp.maxHp=a.hp; opp.atk=a.atk; opp.def=Math.round(a.def*0.8);
   opp.stunT=0; opp.spd=0.8;
   entities.push(opp); duelOpp = opp;
-  toast('⚔️ 演武挑战开始！击败对手！');
+  toast('演武挑战开始！击败对手！');
 }
 function duelWon(m){
   m.dead = true; duelOpp = null;
@@ -371,32 +371,32 @@ function draw(){
   for(let y=0;y<s.h;y+=60){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(s.w,y); ctx.stroke(); }
   // 实体
   entities.forEach(e=>{
-    if(e.kind==='prop'){ ctx.font='36px serif'; ctx.textAlign='center'; ctx.fillText(e.label, e.x+e.w/2, e.y+e.h/2+12); }
+    if(e.kind==='prop'){ drawIcon(ctx, e.label, e.x+e.w/2, e.y+e.h/2, 30, '#cbd5e1'); }
     else if(e.kind==='portal'){
       ctx.fillStyle='rgba(56,189,248,0.25)'; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,7); ctx.fill();
       ctx.strokeStyle='#38bdf8'; ctx.lineWidth=2; ctx.stroke();
-      ctx.font='22px serif'; ctx.textAlign='center'; ctx.fillText('🌀', e.x, e.y+8);
+      drawIcon(ctx, 'ui_portal', e.x, e.y, 30, '#7dd3fc');
       ctx.font='12px sans-serif'; ctx.fillStyle='#bae6fd'; ctx.fillText(e.label, e.x, e.y-34);
     }
     else if(e.kind==='pickup'){
       if(e.respawn>0) return;
-      ctx.font='20px serif'; ctx.textAlign='center'; ctx.fillText(ITEMS[e.id].icon, e.x, e.y+7);
+      drawIcon(ctx, ITEMS[e.id].icon, e.x, e.y, 22, QUALITY[ITEMS[e.id].q||0].color);
     }
     else if(e.kind==='npc'){
       ctx.fillStyle=e.color; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,7); ctx.fill();
-      ctx.font='20px serif'; ctx.textAlign='center'; ctx.fillText(e.icon, e.x, e.y+7);
+      drawIcon(ctx, e.icon, e.x, e.y, 26, '#f5f5f4');
       ctx.font='11px sans-serif'; ctx.fillStyle='#fff'; ctx.fillText(e.name, e.x, e.y-26);
       const fav = P.favors[e.id]||0;
       if(fav!==0){ ctx.fillStyle = fav>0?'#4ade80':'#ef4444'; ctx.fillText(fav>0?`好感+${fav}`:`好感${fav}`, e.x, e.y-38); }
     }
     else if(e.kind==='interact'){
       ctx.fillStyle='rgba(250,204,21,0.18)'; ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,7); ctx.fill();
-      ctx.font='26px serif'; ctx.textAlign='center'; ctx.fillText(e.icon, e.x, e.y+9);
+      drawIcon(ctx, e.icon, e.x, e.y, 30, '#fde68a');
     }
     else if(e.kind==='monster'){
       ctx.fillStyle = e.hurtT>0? '#ef4444' : (e.boss?'#7c2d12':'#3f3f46');
       ctx.beginPath(); ctx.arc(e.x,e.y,e.r,0,7); ctx.fill();
-      ctx.font='22px serif'; ctx.textAlign='center'; ctx.fillText(e.icon, e.x, e.y+8);
+      drawIcon(ctx, e.icon, e.x, e.y, 26, '#f5f5f4');
       // 血条
       ctx.fillStyle='#000'; ctx.fillRect(e.x-20,e.y-30,40,5);
       ctx.fillStyle='#ef4444'; ctx.fillRect(e.x-20,e.y-30,40*Math.max(0,e.hp/e.maxHp),5);
@@ -408,7 +408,7 @@ function draw(){
   if(!player.dead){
     ctx.fillStyle = player.hurtT>0? '#ef4444' : '#2563eb';
     ctx.beginPath(); ctx.arc(player.x,player.y,player.r,0,7); ctx.fill();
-    ctx.font='20px serif'; ctx.textAlign='center'; ctx.fillText('🧑‍🎤', player.x, player.y+7);
+    drawIcon(ctx, 'npc_player', player.x, player.y, 22, '#e0f2fe');
     ctx.font='11px sans-serif'; ctx.fillStyle='#fff'; ctx.fillText(P.name, player.x, player.y-26);
     if(player.dashT>0){ ctx.strokeStyle='#a78bfa'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(player.x,player.y,player.r+8,0,7); ctx.stroke(); }
   }

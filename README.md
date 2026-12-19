@@ -62,5 +62,9 @@ docs/ARCHIVE_UE5.md  Full UE5 development archive (design reference)
 - [ ] Content expansion: secret realms, tournament, more scenes and monsters
 - [ ] UE5 3A migration (Lumen / Nanite / World Partition)
 
+## Icons and Credits
+Game icons are from game-icons.net under CC BY 3.0 (authors are credited in `CREDITS.md`).
+Regenerate `js/icons.js` with `tools/build_icons.py` after cloning https://github.com/game-icons/icons.
+
 ## License
 See LICENSE.
