@@ -228,34 +228,23 @@ function runFx(npc, fx){
   if(fx.startsWith('accept_quest')){ toast('接受任务：击败 3 只青狼'); updateHUD(); }
 }
 
-/* ---------- 宗门任务板 ---------- */
-const TASKS = [
-  { id:'t1', name:'捉拿青狼', need:'kill_wolf', count:3, reward:{contrib:10, stones:40} },
-  { id:'t2', name:'采集灵草', need:'herb', count:5, reward:{contrib:8, stones:25} },
-  { id:'t3', name:'巡视练武场', need:'kill_any', count:6, reward:{contrib:15, stones:60} },
-];
+/* ---------- 宗门任务板（界面层） ---------- */
 function openTasks(){
   if(!P.sect.joined){ toast('需先拜入青云宗'); return; }
-  const rows = TASKS.map(t=>`<div class="row"><span class="nm">${t.name}</span><span class="ds">奖励：贡献 +${t.reward.contrib} · 灵石 +${t.reward.stones}</span><button onclick="claimTask('${t.id}')">领取完成</button></div>`).join('');
-  openPanelHTML('tasks', `<h2>宗门任务板 · 贡献 ${P.sect.contrib}</h2><div class="list">${rows}</div><p class="hint">任务需在练武场完成对应击杀/采集，此处结算。</p>`);
+  const a = P.sect.active;
+  const rows = SECT_TASKS.map(t=>{
+    const mine = a && a.id===t.id;
+    const prog = mine ? `${taskProgress()}/${t.count}` : '';
+    const btn = mine
+      ? `<button onclick="doClaimTask()">交付 ${prog}</button>`
+      : `<button ${a?'disabled':''} onclick="doAcceptTask('${t.id}')">接取</button>`;
+    return `<div class="row"><span class="nm">${t.name}</span><span class="ds">奖励：贡献 +${t.reward.contrib} · 灵石 +${t.reward.stones}</span>${btn}</div>`;
+  }).join('');
+  openPanelHTML('tasks', `<h2>宗门任务板 · 贡献 ${P.sect.contrib}</h2><div class="list">${rows}</div>
+    <p class="hint">接取一项任务后方可接取其他任务。击杀或采集计入接取之后的进度。</p>`);
 }
-function claimTask(id){
-  const t = TASKS.find(x=>x.id===id);
-  if(!t) return;
-  // 简化结算：以击杀与采集记录为准
-  let ok = false;
-  if(t.need==='kill_wolf') ok = (P.flags.kill_wolf||0) >= t.count;
-  else if(t.need==='kill_any') ok = (P.kills||0) >= t.count;
-  else if(t.need==='herb'){ ok = (P.inventory.herb_low||0)>=t.count; if(ok) removeItem('herb_low',t.count); }
-  if(!ok){ toast('任务条件未达成'); return; }
-  if(P.flags['task_'+id]){ toast('任务已领取'); return; }
-  P.flags['task_'+id]=true;
-  P.sect.contrib+=t.reward.contrib; P.sect.tasksDone++; addStones(t.reward.stones);
-  questProgress('sect_task',1);
-  if(P.sect.contrib>=50 && P.sect.rank<2){ P.sect.rank=2; toast('晋升内门弟子！'); }
-  toast(`任务完成：${t.name}`); saveGame(); updateHUD();
-  openTasks();
-}
+function doAcceptTask(id){ const r=acceptTask(id); toast(r.msg); openTasks(); }
+function doClaimTask(){ const r=claimTask(); toast(r.msg); updateHUD(); openTasks(); }
 
 /* ---------- 渡劫演出 ---------- */
 function showTribulation(done){

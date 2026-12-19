@@ -148,6 +148,13 @@ function profLevel(exp){ // 经验→等级 1-6
 const SECT_RANKS = ['杂役','外门弟子','内门弟子','真传弟子','核心弟子','圣子','少主','宗主'];
 const SECT_OFFICES = ['管事','长老','太上长老'];
 
+/* ---------- 宗门任务（可重复接取，按接取后的进度结算） ---------- */
+const SECT_TASKS = [
+  { id:'t1', name:'捉拿青狼', kill:'wolf', count:3, reward:{contrib:10, stones:40} },
+  { id:'t2', name:'巡视练武场', kill:'any',  count:6, reward:{contrib:15, stones:60} },
+  { id:'t3', name:'采集灵草', herb:'herb_low', count:5, reward:{contrib:8, stones:25} },
+];
+
 /* ---------- 怪物 ---------- */
 const MONSTERS = [
   { id:'wolf',   name:'青狼',   icon:'🐺', realm:0, stage:2, hp:1.0, atk:0.9, exp:25,  stones:[5,15],  drops:[['herb_low',0.5],['beast_core',0.08]], el:'木', spd:1.15 },

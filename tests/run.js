@@ -26,7 +26,8 @@ const code = load('js/data.js') + '\n' + load('js/engine.js') + `
 ;globalThis.__api = { REALMS, SCENES, QUESTS, NPCS, MONSTERS, SKILLS, ITEMS, ROOT_QUALITY, GOLDEN_FINGERS,
   combatPower, attrsFromCP, expNeed, wuxingMult, calcDamage, realmLabel, profLevel,
   newPlayer, recalcAttrs, gainExp, doBreakthrough, questProgress, addItem, removeItem,
-  saveGame, loadGame, clearSave, setP: v => { P = v; }, getP: () => P, rollRoot };`;
+  saveGame, loadGame, clearSave, setP: v => { P = v; }, getP: () => P, rollRoot,
+  SECT_TASKS, acceptTask, claimTask, recordTaskKill, taskProgress };`;
 new Function(code)();
 const A = globalThis.__api;
 
@@ -76,10 +77,33 @@ eq([A.getP().realm, A.getP().stage], [1,3], 'stage counter advances within a rea
 eq(A.realmLabel(1,3), '筑基大圆满', 'realm label');
 eq(A.expNeed(0,0), 90, 'first-stage experience need');
 
+// --- Sect tasks ---
+A.setP(A.newPlayer('测试','山村孤儿',{qualityIdx:1,elements:['火'],strengths:[5]},A.GOLDEN_FINGERS[0]));
+A.recalcAttrs();
+eq(A.acceptTask('t1').ok, false, 'cannot accept task before joining sect');
+A.getP().sect.joined = true; A.getP().sect.rank = 1;
+A.recordTaskKill('wolf'); // kill before accepting must not count
+eq(A.acceptTask('t1').ok, true, 'accept wolf task');
+eq(A.acceptTask('t2').ok, false, 'second task blocked while one is active');
+eq(A.taskProgress(), 0, 'pre-acceptance kills do not count');
+A.recordTaskKill('boar');
+eq(A.taskProgress(), 0, 'wrong monster does not count');
+A.recordTaskKill('wolf'); A.recordTaskKill('wolf'); A.recordTaskKill('wolf');
+eq(A.taskProgress(), 3, 'three wolf kills complete progress');
+const stonesBefore = A.getP().stones;
+eq(A.claimTask().ok, true, 'claim completed task');
+eq([A.getP().sect.contrib, A.getP().stones - stonesBefore], [10, 40], 'task reward applied');
+eq(A.getP().sect.active, null, 'task cleared after claim');
+A.acceptTask('t3');
+eq(A.claimTask().ok, false, 'herb task needs herbs');
+A.addItem('herb_low', 5);
+eq(A.claimTask().ok, true, 'herb task completes with 5 herbs');
+eq(A.getP().inventory.herb_low || 0, 2, 'herbs consumed by herb task (starting 2 kept)');
+
 // --- Save / load roundtrip ---
 A.saveGame();
 const loaded = A.loadGame();
-eq([loaded.name, loaded.realm, loaded.stage], [A.getP().name, 1, 3], 'save roundtrip keeps progress');
+eq([loaded.name, loaded.realm, loaded.stage, loaded.sect.tasksDone], [A.getP().name, A.getP().realm, A.getP().stage, A.getP().sect.tasksDone], 'save roundtrip keeps progress');
 A.clearSave(); eq(A.loadGame(), null, 'clearSave removes save');
 
 // --- Root roll sanity ---

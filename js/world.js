@@ -23,7 +23,7 @@ let shake = 0;
 function sceneDef(){ return SCENES[sceneId]; }
 
 function buildScene(id){
-  sceneId = id;
+  sceneId = id; duelOpp = null;
   const s = sceneDef();
   entities = [];
   // 传送门
@@ -196,6 +196,12 @@ function tryDodge(){
   sfx('dash');
 }
 function hurtMonster(m, dmg, crit){
+  if(m.duel){ // 演武对手：不计入击杀、不掉落
+    m.hp -= dmg; m.hurtT=0.15;
+    floater(m.x, m.y-28, (crit?'暴击 ':'')+dmg, crit?'#facc15':'#fff');
+    if(m.hp<=0) duelWon(m);
+    return;
+  }
   m.hp -= dmg; m.hurtT=0.15; m.state='chase';
   floater(m.x, m.y-28, (crit?'暴击 ':'')+dmg, crit?'#facc15':'#fff');
   burst(m.x, m.y, '#ef4444', crit?12:6);
@@ -213,6 +219,7 @@ function killMonster(m){
   // 击杀计数（按 id）— 任务按目标 id 结算，避免重复计数
   P.flags['kill_'+m.id]=(P.flags['kill_'+m.id]||0)+1;
   questProgress('kill',1,m.id);
+  recordTaskKill(m.id);
   burst(m.x,m.y,'#facc15',26); shake=4;
   Bus.emit('Event.Combat.Ended',{monster:m.id});
   sfx('kill');
@@ -268,16 +275,21 @@ function tryTribulation(){
   if(!P.flags.breakReady){ toast(`修为未满（${P.exp}/${expNeed(P.realm,P.stage)}），继续修炼！`); return; }
   showTribulation(()=>{ doBreakthrough(); showBreakthroughCinematic(); });
 }
+let duelOpp = null; // 同一时间只允许一场演武
 function tryTournament(){
-  // 演武场：生成对手
+  if(duelOpp && duelOpp.hp>0){ toast('演武对手仍在场上！'); return; }
   const opp = makeMonster(MONSTERS[3], player.x+120, player.y);
-  opp.name='演武对手'; opp.hp=Math.round(P.maxHp*0.6); opp.maxHp=opp.hp;
-  entities.push(opp);
+  opp.name='演武对手'; opp.duel=true; opp.hp=Math.round(P.maxHp*0.6); opp.maxHp=opp.hp;
+  opp.stunT=0; opp.spd=0.8;
+  entities.push(opp); duelOpp = opp;
   toast('⚔️ 演武挑战开始！击败对手！');
-  const check = setInterval(()=>{
-    if(opp.hp<=0){ clearInterval(check); P.tournamentWins++; questProgress('tournament',1); addStones(80); toast(`演武胜利！+80 灵石（${P.tournamentWins} 胜）`); }
-    if(!entities.includes(opp)) clearInterval(check);
-  }, 500);
+}
+function duelWon(m){
+  m.dead = true; duelOpp = null;
+  P.tournamentWins++; questProgress('tournament',1); addStones(80);
+  burst(m.x,m.y,'#facc15',20);
+  toast(`演武胜利！+80 灵石（累计 ${P.tournamentWins} 胜）`);
+  sfx('kill'); updateHUD();
 }
 
 /* ---------- 粒子 / 飘字 ---------- */

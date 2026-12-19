@@ -197,6 +197,44 @@ function questProgress(type, n=1, targetId=null){
   }
 }
 
+/* ---------- 宗门任务（引擎层，可测试） ---------- */
+function sectTaskDef(id){ return SECT_TASKS.find(t=>t.id===id); }
+function acceptTask(id){
+  if(!P.sect.joined) return {ok:false, msg:'需先拜入青云宗'};
+  if(P.sect.active) return {ok:false, msg:'已有进行中的任务'};
+  const t = sectTaskDef(id); if(!t) return {ok:false, msg:'任务不存在'};
+  P.sect.active = { id, progress:0 };
+  Bus.emit('Event.Quest.Accepted', {task:id});
+  saveGame();
+  return {ok:true, msg:`接取任务：${t.name}`};
+}
+function taskProgress(){
+  const a = P.sect.active; if(!a) return 0;
+  const t = sectTaskDef(a.id);
+  if(t.herb) return Math.min(t.count, P.inventory[t.herb]||0);
+  return Math.min(t.count, a.progress);
+}
+function recordTaskKill(monsterId){
+  const a = P.sect.active; if(!a) return;
+  const t = sectTaskDef(a.id);
+  if(t.kill && (t.kill==='any' || t.kill===monsterId)) a.progress++;
+}
+function claimTask(){
+  const a = P.sect.active; if(!a) return {ok:false, msg:'没有进行中的任务'};
+  const t = sectTaskDef(a.id);
+  const prog = taskProgress();
+  if(prog < t.count) return {ok:false, msg:`进度 ${prog}/${t.count}`};
+  if(t.herb) removeItem(t.herb, t.count);
+  P.sect.contrib += t.reward.contrib;
+  P.sect.tasksDone++;
+  P.sect.active = null;
+  addStones(t.reward.stones);
+  if(P.sect.contrib>=50 && P.sect.rank<2){ P.sect.rank=2; Bus.emit('Event.Sect.RankChanged',{rank:2}); }
+  questProgress('sect_task',1);
+  saveGame();
+  return {ok:true, msg:`任务完成：${t.name}（贡献 +${t.reward.contrib}，灵石 +${t.reward.stones}）`};
+}
+
 /* ---------- 存档 ---------- */
 function saveGame(){
   if(!P) return;
