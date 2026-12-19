@@ -11,7 +11,7 @@ struct XIUXIAN_API FQualityGradeRow : public FTableRowBase
     GENERATED_BODY()
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 Rank = 0;              // 0-7
-    UPROPERTY(EditAnywhere, BlueprintReadOnly) FText Name;                  // Chinese (String Table)
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FText Name;                  // Display name (String Table)
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FLinearColor Color = FLinearColor::White;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FLinearColor GlowColor = FLinearColor::White;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) float PowerMultiplier = 1.f;

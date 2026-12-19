@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
 """Generate the UE5 production scaffold under UE5/ from docs/ARCHIVE_UE5.md.
 
-Every code block is extracted verbatim from the archive by the line number of
-its opening fence, so the scaffold can be regenerated and audited against the
-source. Only two things are edited on the way out:
-
-  * Chinese comments are translated to English (development files are English).
-  * Chinese string literals that are game data (element names, for example)
-    are left untouched, because they are player-facing text.
+Every code block is extracted verbatim from the archive. Blocks are located by
+their content markers, never by line number, so the generator survives a
+re-issued archive. The revised archive (docs/ARCHIVE_UE5.md) is English, so no
+translation is applied.
 
 Run from the repository root:  python3 tools/build_ue5_scaffold.py
 """
@@ -33,31 +30,44 @@ def block(open_line):
     return body
 
 
-# Chinese comments -> English. Only comments are rewritten; string literals are data.
-COMMENT_TRANSLATIONS = {
-    '// 灭门 / 吞并 / 瓜分 / 受降': '// e.g. annihilation / absorption / partition / surrender',
-    '// 功德': '// merit',
-    '// 罪孽': '// sin',
-    '// 战力': '// combat power',
-    '// "炼气期 · 第 3 层 · 02:15:40" (built from String Table)': '// e.g. "Qi Refining · Layer 3 · 02:15:40" (built from String Table)',
-    '/* + WBP_HUD toast「无法进入该区域」 */': '/* + WBP_HUD toast: cannot enter this area */',
-    '// 雷劫 / 心魔劫 / 业火劫 ...': '// e.g. thunder / heart-demon / karmic-fire tribulation',
-    '// 正道 / 邪道 / 鬼道 / 妖族 ...': '// e.g. righteous / demonic / ghost / beast-kin',
-    '// 民怨': '// public resentment',
-    '// 镇压值': '// suppression value',
-    'Shuangwen Xiuxian (爽文修仙) — UE5.9 3D cultivation action RPG': 'Shuangwen Xiuxian (power-fantasy cultivation) — UE5.9 3D cultivation action RPG',
-    '{ 金:5, 木:5, 水:8, ... } 0-10': '{ Metal:5, Wood:5, Water:8, ... } 0-10',
-}
+def _fence_open_of(i):
+    """0-based index of the opening fence of the block containing line i."""
+    j = i
+    while not LINES[j].startswith('```'):
+        j -= 1
+    return j
+
+
+def at(prefix, nth=0, line_has=None, block_has=None):
+    """Return the fenced block that contains a line starting with prefix.
+
+    The archive is re-issued from time to time and its line numbers move, so blocks are
+    located by content, never by line number. nth selects among matches (-1 = last);
+    line_has filters matching lines, block_has filters the containing block.
+    """
+    hits = []
+    for i, l in enumerate(LINES):
+        if not l.lstrip().startswith(prefix):
+            continue
+        if line_has is not None and line_has not in l:
+            continue
+        open_idx = _fence_open_of(i)
+        body = block(open_idx + 1)
+        if block_has is not None and not any(block_has in b for b in body):
+            continue
+        hits.append(open_idx)
+    if not hits:
+        raise SystemExit('archive block not found: %r (line_has=%r, block_has=%r)' % (prefix, line_has, block_has))
+    seen = []
+    for h in hits:
+        if h not in seen:
+            seen.append(h)
+    return block(seen[nth] + 1)
 
 
 def translate(lines):
-    out = []
-    for line in lines:
-        for zh, en in COMMENT_TRANSLATIONS.items():
-            if zh in line:
-                line = line.replace(zh, en)
-        out.append(line)
-    return out
+    """Pass-through: the revised archive is already English. Kept as a hook for future fixes."""
+    return list(lines)
 
 
 # Include lists for archive blocks that omit their includes. Paths are module-relative
@@ -154,21 +164,21 @@ for owned in ['Source', 'Config', 'XiuXian.uproject', 'Content']:
     elif os.path.exists(target):
         os.remove(target)
 
-write('XiuXian.uproject', block(12146))
+write('XiuXian.uproject', at('"FileVersion": 3'))
 
-ini_engine = block(12185) + [''] + block(12245)
+ini_engine = at('[/Script/EngineSettings.GameMapsSettings]', block_has='GameDefaultMap') + [''] + at('[/Script/Engine.CollisionProfile]', block_has='DefaultChannelResponses')
 write('Config/DefaultEngine.ini', ini_engine)
-write('Config/DefaultGame.ini', block(12294))
-write('Config/DefaultInput.ini', block(12318))
-write('Config/DefaultXiuXian.ini', block(12330))
+write('Config/DefaultGame.ini', at('; Config/DefaultGame.ini'))
+write('Config/DefaultInput.ini', at('; Config/DefaultInput.ini'))
+write('Config/DefaultXiuXian.ini', at('; Config/DefaultXiuXian.ini'))
 
 # ---------------------------------------------------------------- Source root
-target = block(12112)
+target = at('// Source/XiuXian.Target.cs')
 split = next(i for i, l in enumerate(target) if 'XiuXianEditor.Target.cs' in l)
 write('Source/XiuXian.Target.cs', target[:split])
 write('Source/XiuXianEditor.Target.cs', target[split:])
 
-write('Source/XiuXian/XiuXian.Build.cs', block(12056))
+write('Source/XiuXian/XiuXian.Build.cs', at('// Source/XiuXian/XiuXian.Build.cs'))
 
 write('Source/XiuXian/XiuXian.h', [
     '// Copyright (c) The Immortal Cultivation Realm contributors. All rights reserved.',
@@ -192,18 +202,18 @@ write('Source/XiuXian/XiuXian.cpp', [
 ])
 
 # ---------------------------------------------------------------- Core
-write('Source/XiuXian/Core/XiuXianGameplayTags.h', block(11060))
-write('Source/XiuXian/Core/XiuXianGameplayTags.cpp', block(11318))
-write('Source/XiuXian/Core/XiuXianMessages.h', block(11583))
-write('Source/XiuXian/Core/XiuXianEventBusSubsystem.h', block(215))
-write('Source/XiuXian/Core/XiuXianProjectSettings.h', block(12344))
+write('Source/XiuXian/Core/XiuXianGameplayTags.h', at('// Source/XiuXian/Core/XiuXianGameplayTags.h', nth=-1))
+write('Source/XiuXian/Core/XiuXianGameplayTags.cpp', at('// Source/XiuXian/Core/XiuXianGameplayTags.cpp', nth=-1))
+write('Source/XiuXian/Core/XiuXianMessages.h', at('// Source/XiuXian/Core/XiuXianMessages.h'))
+write('Source/XiuXian/Core/XiuXianEventBusSubsystem.h', at('// Source/XiuXian/Core/XiuXianEventBusSubsystem.h'))
+write('Source/XiuXian/Core/XiuXianProjectSettings.h', at('// Source/XiuXian/Core/XiuXianProjectSettings.h'))
 write('Source/XiuXian/Core/XiuXianGameManagerSubsystem.cpp',
       ['#include "XiuXianGameManagerSubsystem.h"', '#include "Engine/LevelStreamingDynamic.h"',
-       '#include "Kismet/GameplayStatics.h"', ''] + block(13802))
+       '#include "Kismet/GameplayStatics.h"', ''] + at('// Source/XiuXian/Core/XiuXianGameManagerSubsystem.cpp', nth=-1))
 
 # GameManager header: base class block, with the "additions" private section merged in.
-gm_base = block(266)
-gm_add = block(13768)
+gm_base = at('// Source/XiuXian/Core/XiuXianGameManagerSubsystem.h', nth=0, line_has='GameInstanceSubsystem')
+gm_add = at('// Source/XiuXian/Core/XiuXianGameManagerSubsystem.h', nth=-1, line_has='additions')
 cut = gm_base.index('private:')
 # The additions re-declare ChangeScene, which the base already declares publicly; keep one.
 gm_add = [l for l in gm_add[1:] if 'void ChangeScene(FName SceneId);' not in l]
@@ -211,7 +221,7 @@ gm_header = gm_base[:cut] + gm_add + ['};']
 write('Source/XiuXian/Core/XiuXianGameManagerSubsystem.h', gm_header)
 
 # SaveManager header: keep only the subsystem class; UXiuXianSaveGame lives in its own header.
-sm = block(289)
+sm = at('// Source/XiuXian/Core/XiuXianSaveManagerSubsystem.h')
 uclass_idx = [i for i, l in enumerate(sm) if l.startswith('UCLASS()')]
 sm = sm[:uclass_idx[1]]  # keep the first class only
 sm_cut = sm.index('};') + 1
@@ -253,20 +263,20 @@ SAVE_LISTENERS = [
 write('Source/XiuXian/Core/XiuXianSaveManagerSubsystem.cpp',
       ['#include "XiuXianSaveManagerSubsystem.h"', '#include "XiuXianGameManagerSubsystem.h"',
        '#include "Core/XiuXianProjectSettings.h"', '#include "GameplayMessageSubsystem.h"',
-       '#include "Kismet/GameplayStatics.h"', ''] + block(11027) + [''] + block(802) + SAVE_LISTENERS)
+       '#include "Kismet/GameplayStatics.h"', ''] + at('// Source/XiuXian/Core/XiuXianSaveManagerSubsystem.cpp', nth=-1, block_has='Initialize') + [''] + at('// Source/XiuXian/Core/XiuXianSaveManagerSubsystem.cpp', nth=0, block_has='SaveGameToSlot') + SAVE_LISTENERS)
 
-write('Source/XiuXian/Core/XiuXianAudioManagerSubsystem.h', block(14285))
+write('Source/XiuXian/Core/XiuXianAudioManagerSubsystem.h', at('// Source/XiuXian/Core/XiuXianAudioManagerSubsystem.h'))
 
 # ---------------------------------------------------------------- Data
-write('Source/XiuXian/Data/XiuXianPlayerSaveData.h', block(13533))
-write('Source/XiuXian/Data/XiuXianRealmRow.h', block(1711))
-write('Source/XiuXian/Data/XiuXianItemRow.h', block(1020))
-write('Source/XiuXian/Data/XiuXianQualityGradeRow.h', block(2339))
-write('Source/XiuXian/Data/XiuXianQualityFields.h', block(2367))
-write('Source/XiuXian/Data/XiuXianTypes.h', block(13947) + [''] + block(14193))
-write('Source/XiuXian/Core/XiuXianSaveGame.h', block(13613))
-write('Source/XiuXian/World/XiuXianSceneCatalog.h', block(13733))
-write('Source/XiuXian/Systems/XiuXianKarmaTypes.h', block(2548))
+write('Source/XiuXian/Data/XiuXianPlayerSaveData.h', at('// Source/XiuXian/Data/XiuXianPlayerSaveData.h'))
+write('Source/XiuXian/Data/XiuXianRealmRow.h', at('// Source/XiuXian/Data/XiuXianRealmRow.h', line_has='DT_Realms'))
+write('Source/XiuXian/Data/XiuXianItemRow.h', at('// Source/XiuXian/Data/XiuXianItemRow.h'))
+write('Source/XiuXian/Data/XiuXianQualityGradeRow.h', at('// Source/XiuXian/Data/XiuXianQualityGradeRow.h'))
+write('Source/XiuXian/Data/XiuXianQualityFields.h', at('// Source/XiuXian/Data/XiuXianQualityFields.h'))
+write('Source/XiuXian/Data/XiuXianTypes.h', at('// Source/XiuXian/Data/XiuXianTypes.h', line_has='small shared structs') + [''] + at('// Source/XiuXian/Data/XiuXianTypes.h', line_has='generic helpers'))
+write('Source/XiuXian/Core/XiuXianSaveGame.h', at('// Source/XiuXian/Core/XiuXianSaveGame.h'))
+write('Source/XiuXian/World/XiuXianSceneCatalog.h', at('// Source/XiuXian/World/XiuXianSceneCatalog.h'))
+write('Source/XiuXian/Systems/XiuXianKarmaTypes.h', at('// Source/XiuXian/Systems/XiuXianKarmaTypes.h'))
 
 # ---------------------------------------------------------------- Empty layout folders
 for rel in ['Characters', 'Systems', 'World', 'Combat', 'UI', 'AssetPipeline', 'Data', 'Core']:

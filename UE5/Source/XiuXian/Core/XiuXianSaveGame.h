@@ -18,7 +18,7 @@ public:
     UPROPERTY() int32 SaveVersion = XIUXIAN_SAVE_VERSION;
     UPROPERTY() FString BuildId;               // "5.9.0-XiuXian-0.1.0"
     UPROPERTY() FDateTime SavedAtUtc;
-    UPROPERTY() FString SummaryLabel;          // e.g. "Qi Refining · Layer 3 · 02:15:40" (built from String Table)
+    UPROPERTY() FString SummaryLabel;          // "Qi Refining · Layer 3 · 02:15:40" (built from String Table)
 
     UPROPERTY() FPlayerSaveData Player;
     UPROPERTY() TArray<FCausalEvent> KarmaEvents;       // the ledger (FCausalEvent; no separate "FCausalEventRecord" type)
