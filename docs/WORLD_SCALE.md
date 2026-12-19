@@ -4,7 +4,7 @@
 
 | Item | Target requested | This build |
 |---|---|---|
-| Mainland | About ten times the previous mainland, with the Endless Sea as a reference ocean | One bounded continent of 88.2 km² in an unbounded sea, six provinces (`js/worldgen.js`) |
+| Mainland | 800–1,250 km² (GTA VI reference, ten times GTA VI's land), with the Endless Sea as a reference ocean | One bounded continent of 1,000 km² in an unbounded sea, six provinces (`js/worldgen.js`) |
 | Ocean | Endless Sea, reference the real Pacific Ocean | Unbounded sea outside the coastline; deep water beyond a 2 % shelf (`wgBiome`) |
 | Universe | Observable universe as the scale reference | Display figures only; procedural galaxy of 64 × 64 sectors (`js/cosmos.js`) |
 | Flight | Fly off-planet at a set level | Ground flight at Foundation Establishment, orbit at Golden Core, galaxy map at Nascent Soul |
@@ -14,13 +14,12 @@ All size figures live in one file, `js/worldscale.js` (`SCALE`, `SCALE_DERIVED`)
 
 ### 1.1 How the mainland target was set
 
-The request is "about ten times the current mainland". The current mainland was **measured**, not assumed:
+**Decision (2026-12-19):** the mainland is **1,000 km²**, the midpoint of the 800–1,250 km² range.
 
-- Method: the previous generator (commit `8d543a4`) was sampled in a 4,000 × 4,000 tile window (1,600 km²). A flood fill (4-neighbour) found the largest contiguous walkable landmass that closes inside the window.
-- Result: **8.82 km²** (11.07 km² if edge-clipped). Walkable land is 11.6 % of the old unbounded world.
-- Target: 8.82 × 10 = **88.2 km²**, built as `SCALE.MAINLAND_LAND_KM2`. The generator solves the coastline radius so the enclosed area matches. A sample of the new coastline gives 88.0 km² (ratio 0.997).
-
-An earlier draft of this document used "10× GTA VI" (about 800–1,250 km²). That was a different reading of the request and is superseded.
+- GTA VI reference: Rockstar says its map is about twice GTA V's. Community measurements put GTA V at about 76 km² total, about 48–50 km² of land, and GTA VI land at about 80–125 km². Ten times that gives 800–1,250 km².
+- Earlier, the request asked for "ten times the current mainland". The current build was measured for comparison: the largest contiguous walkable landmass was **8.82 km²** (sampled with a 4-neighbour flood fill in a 1,600 km² window, commit `8d543a4`). The 1,000 km² target is therefore about **113×** the current build. The GTA reading was chosen deliberately, and it is what this document records.
+- Generated continent: 999.3 km², within 0.1 % of target, measured on the biome function. The coastline radius is about 17.7 km.
+- Production note: this is a design target. Walking across the continent at the current speed (about 62 m/s in-world) takes roughly 10 minutes. The UE5 build should set travel pacing and authored content density against the real area.
 
 ### 1.2 Reference figures
 
@@ -35,8 +34,8 @@ An earlier draft of this document used "10× GTA VI" (about 800–1,250 km²). T
 
 Scale comparisons, computed in `SCALE_DERIVED`:
 
-- The mainland (88.2 km²) is about 0.00006 % of Earth's land.
-- The Pacific Ocean is about 1.9 million times the mainland's area.
+- The mainland (1,000 km²) is about 0.00067 % of Earth's land.
+- The Pacific Ocean is about 165,000 times the mainland's area.
 - The observable universe is about 9.3 × 10⁵ Milky Ways across (93 billion ÷ 100,000 ly).
 
 ## 2. Scale ladder (in-game)
@@ -45,7 +44,7 @@ Scale comparisons, computed in `SCALE_DERIVED`:
 |---|---|---|
 | Ground tile | 1 tile = 10 m (24 px) | Human-scale movement |
 | Chunk | 24 × 24 tiles (240 m) | Streaming unit |
-| Mainland | One continent, 88.2 km², six provinces, coast drawn from a seeded curve | Continent scale, curvature not modeled |
+| Mainland | One continent, 1,000 km², six provinces, coast drawn from a seeded curve | Continent scale, curvature not modeled |
 | Endless Sea | Unbounded water beyond the coast; 2 % shelf, then deep water | Pacific-scale ocean (reference only) |
 | Orbit | Stylized planet disk with the same terrain sampled | Low Earth orbit at a few hundred km |
 | Sector | 1 sector = one cell of the galaxy map | Abstract |
@@ -81,7 +80,7 @@ All terrain, beasts, and star systems come from seeds. The same seed always prod
 ## 6. Known limits (honest)
 
 - The world is a flat 2D plane with one continent. Curvature and a true 3D sphere need the UE5 build (World Partition, PCG).
-- The mainland is 88.2 km² in the browser build. The UE5 build should author it at full scale.
+- The mainland is 1,000 km² in the browser build. The UE5 build should author it at full scale.
 - Province names are provisional translations of the archive's six provinces. The Eastern Sea province is a land sector here, while the archive describes it as an archipelago.
 - Orbit view is a stylized projection, not a physically accurate globe.
 - Authored content (towns, quests, NPCs) covers only the original scenes; the planet is procedural terrain plus beasts.
@@ -107,19 +106,19 @@ Inland thresholds are in the table `WG`. They were set from measured quantiles o
 | `WG_COAST_HARMONICS` | 3 terms | Coastline shape: order, amplitude, phase |
 | `WG_SHORE` / `WG_SHELF` | 0.03 / 0.02 | Beach band (inside) and shallow shelf (outside), as fractions of the coastal radius |
 
-**Measured biome shares of the mainland** (4-tile step sample over the land, 88 km²):
+**Measured biome shares of the mainland** (4-tile step sample over the land, 999 km²):
 
 | Biome | Share of land |
 |---|---|
-| Forest | 41.0 % |
-| Grassland | 30.8 % |
-| Wasteland | 18.5 % |
+| Grassland | 33.6 % |
+| Wasteland | 25.9 % |
+| Forest | 31.4 % |
 | Beach | 5.9 % |
-| Mountain | 2.1 % |
-| Inland lake | 1.0 % |
-| Snow | 0.7 % |
+| Mountain | 1.4 % |
+| Inland lake | 1.4 % |
+| Snow | 0.4 % |
 
-About 96 % of mainland tiles are walkable. Provinces range from 9 % (central) to 21 % (western) of the land.
+About 97 % of mainland tiles are walkable. Provinces range from about 9 % (central) to 21 % (northern and western) of the land.
 
 **Earlier figures were wrong.** The previous version of this section said "about 59 % water". That was measured on the old unbounded planet and does not describe the mainland. The thresholds are now measured against the mainland and the old figures are removed.
 

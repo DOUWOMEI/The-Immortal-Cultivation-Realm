@@ -18,12 +18,12 @@ const SCALE = Object.freeze({
 
   /* ---- Game targets ---- */
   TILE_M: 10,                       // one tile is 10 metres in-world
-  // Baseline: largest contiguous walkable landmass of the previous build, measured on the
-  // old generator (js/worldgen.js at commit 8d543a4): 8.82 km² enclosed, inside a 1,600 km² window
-  // (method and numbers in docs/WORLD_SCALE.md section 1). The request is ten times that.
-  BASELINE_MAINLAND_KM2: 8.82,
-  MAINLAND_MULTIPLE: 10,
-  MAINLAND_LAND_KM2: 88.2,          // = BASELINE_MAINLAND_KM2 * MAINLAND_MULTIPLE
+  // Mainland target (decision: GTA VI reference, midpoint of the 800–1,250 km² range that
+  // docs/WORLD_SCALE.md derives from GTA VI's 80–125 km² land estimates, times ten).
+  MAINLAND_LAND_KM2: 1000,
+  // Measured on the previous build (js/worldgen.js at commit 8d543a4): the largest contiguous
+  // walkable landmass was 8.82 km² inside a 1,600 km² window. Kept for comparison only.
+  PREVIOUS_MAINLAND_KM2: 8.82,
   GALAXY_GRID: 64,                  // star map is 64 × 64 sectors across one galaxy
 });
 
@@ -36,6 +36,8 @@ const SCALE_DERIVED = Object.freeze({
   lyPerSector: SCALE.MILKY_WAY_DIAM_LY / SCALE.GALAXY_GRID,
   // How many Milky Ways fit side by side across the observable universe.
   milkyWaysAcrossUniverse: SCALE.OBSERVABLE_DIAM_LY / SCALE.MILKY_WAY_DIAM_LY,
+  // Mainland relative to the previous build's measured landmass.
+  mainlandVsPrevious: SCALE.MAINLAND_LAND_KM2 / SCALE.PREVIOUS_MAINLAND_KM2,
   // Mainland as a share of the Pacific Ocean (for the Endless Sea comparison).
   mainlandShareOfPacific: SCALE.MAINLAND_LAND_KM2 / SCALE.PACIFIC_KM2,
 });
