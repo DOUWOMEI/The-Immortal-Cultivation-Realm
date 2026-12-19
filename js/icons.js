@@ -227,6 +227,12 @@ const ICON_RASTER = {
   skill_heal: 'assets/art/icons/skill_heal.png',
   skill_frost: 'assets/art/icons/skill_frost.png',
   skill_dodge: 'assets/art/icons/skill_dodge.png',
+  npc_elder: 'assets/art/icons/npc_elder.png',
+  npc_shop: 'assets/art/icons/npc_shop.png',
+  npc_alchemist: 'assets/art/icons/npc_alchemist.png',
+  npc_guard: 'assets/art/icons/npc_guard.png',
+  npc_innkeeper: 'assets/art/icons/npc_innkeeper.png',
+  npc_village: 'assets/art/icons/npc_village.png',
   talisman: 'assets/art/icons/talisman.png',
 };
 /* Inline SVG markup for HTML panels (tinted by `color`). */
