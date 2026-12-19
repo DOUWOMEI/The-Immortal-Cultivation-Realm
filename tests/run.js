@@ -215,5 +215,53 @@ A.clearSave(); eq(A.loadGame(), null, 'clearSave removes save');
 for(let i=0;i<200;i++){ const r=A.rollRoot(); if(r.elements.length<1||r.elements.length>5){ ok(false,'root element count'); break; } }
 ok(true, 'root roll stays within 1–5 elements');
 
+// --- UE5 scaffold: structure, UHT placement, include closure, no stray Chinese in code ---
+{
+  const ue = path.join(root, 'UE5');
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e =>
+    e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+  let proj = null;
+  try { proj = JSON.parse(fs.readFileSync(path.join(ue, 'XiuXian.uproject'), 'utf8')); } catch (e) {}
+  ok(!!proj, 'XiuXian.uproject is valid JSON');
+  ok(!!proj && proj.Modules.some(m => m.Name === 'XiuXian'), 'project declares the XiuXian module');
+  ok(!!proj && proj.Plugins.find(p => p.Name === 'GameplayAbilities') && proj.Plugins.find(p => p.Name === 'GameplayAbilities').Enabled === false, 'GameplayAbilities is disabled (archive C.5)');
+
+  const src = path.join(ue, 'Source', 'XiuXian');
+  const headers = walk(src).filter(f => f.endsWith('.h'));
+  const sources = walk(src).filter(f => f.endsWith('.cpp'));
+  const known = new Set(headers.map(f => path.relative(src, f).split(path.sep).join('/')));
+  const byName = new Map(); known.forEach(k => { const n = k.split('/').pop(); byName.set(n, (byName.get(n) || []).concat(k)); });
+  const BASE = { FTableRowBase: 'DataTable.h', UGameInstanceSubsystem: 'GameInstanceSubsystem.h',
+    UWorldSubsystem: 'WorldSubsystem.h', UDeveloperSettings: 'DeveloperSettings.h',
+    UPrimaryDataAsset: 'DataAsset.h', USaveGame: 'SaveGame.h', UBlueprintFunctionLibrary: 'BlueprintFunctionLibrary.h' };
+  const badUHT = [], badBase = [], unresolved = [];
+  const SYSTEM = /^(CoreMinimal|Engine\/|Kismet\/|Subsystems\/|Containers\/|GameFramework\/|Modules\/|Gameplay|Components\/|Engine)/;
+  headers.concat(sources).forEach(f => {
+    const text = fs.readFileSync(f, 'utf8');
+    const incs = [...text.matchAll(/^#include "([^"]+)"/gm)].map(m => m[1]);
+    const rel = path.relative(src, f).split(path.sep).join('/');
+    if (f.endsWith('.h') && /^(UCLASS|USTRUCT|UENUM|UINTERFACE)\b/m.test(text)) {
+      const gen = path.basename(f, '.h') + '.generated.h';
+      if (incs[incs.length - 1] !== gen) badUHT.push(rel);
+    }
+    for (const [base, inc] of Object.entries(BASE)) {
+      if (new RegExp(':\\s*public\\s+' + base + '\\b').test(text) && !incs.some(i => i.endsWith(inc))) badBase.push(rel + ' needs ' + inc);
+    }
+    incs.forEach(i => {
+      const projectInclude = /^(XiuXian|Core\/|Data\/|Systems\/|World\/|Combat\/|UI\/|Characters\/|AssetPipeline\/)/.test(i);
+      if (!projectInclude || i.endsWith('.generated.h') || SYSTEM.test(i) || i.endsWith('.cpp')) return;
+      if (known.has(i) || byName.has(i.split('/').pop()) || headers.length === 0) return;
+      unresolved.push(rel + ' -> ' + i);
+    });
+  });
+  eq(badUHT, [], 'every UHT header includes its .generated.h last');
+  eq(badBase, [], 'every class includes the header for its base class');
+  eq(unresolved, [], 'every project include resolves to a file in the scaffold');
+  const han = [...headers, ...sources].filter(f => /[\u4e00-\u9fff]/.test(fs.readFileSync(f, 'utf8')))
+    .map(f => path.relative(src, f));
+  eq(han.filter(f => !/XiuXianTypes\.h$/.test(f)), [], 'no Chinese text in scaffold code except game data (element names in XiuXianTypes.h)');
+  ok(!fs.existsSync(path.join(ue, '.git')), 'no nested git repository inside UE5/');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

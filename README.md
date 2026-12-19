@@ -64,6 +64,8 @@ js/main.js           Startup and new-game flow
 docs/TEAM.md         Specialist team charter and iron rules
 docs/STAFFING.md     Phased staffing plan
 docs/ARCHIVE_UE5.md  Full UE5 development archive (design reference)
+UE5/                UE5 production scaffold (XiuXian.uproject, Source/, Config/, Content/); see UE5/README.md
+tools/build_ue5_scaffold.py  Generates the UE5 scaffold from the archive
 ```
 
 ## Roadmap
@@ -72,6 +74,7 @@ docs/ARCHIVE_UE5.md  Full UE5 development archive (design reference)
 - [x] Payoff: breakthrough and tribulation presentation (prototype)
 - [x] Endless planet with biomes, flight by realm, orbit, and star-map travel (prototype)
 - [ ] Content expansion: secret realms, tournament, more scenes and monsters
+- [x] UE5 project scaffold generated from the archive (not yet compiled in the editor)
 - [ ] UE5 3A migration (Lumen / Nanite / World Partition)
 
 ## Icons and Credits

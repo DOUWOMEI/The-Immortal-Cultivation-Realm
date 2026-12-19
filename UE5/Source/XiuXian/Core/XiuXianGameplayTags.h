@@ -1,0 +1,255 @@
+// Source/XiuXian/Core/XiuXianGameplayTags.h
+#pragma once
+#include "CoreMinimal.h"
+#include "NativeGameplayTags.h"
+
+// Alchemy
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Alchemy_Failed);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Alchemy_Finished);
+
+// Alignment
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Alignment_Changed);
+
+// Artifact
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Artifact_AttributeDegraded);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Artifact_Resonated);
+
+// Assassination
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Assassination_Planned);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Assassination_Triggered);
+
+// Bloodline
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Bloodline_Awakened);
+
+// Business
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Business_AllianceFormed);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Business_ConflictStarted);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Business_PatronIntervened);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Business_RetaliationEscalated);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Business_ShopAttacked);
+
+// Cave
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Cave_Assigned);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Cave_Breached);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Cave_Opened);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Cave_Upgraded);
+
+// Character
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Character_Generated);
+
+// Combat
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Combat_Ended);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Combat_PlayerFled);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Combat_Started);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Combat_ThirdPartyJoined);
+
+// Damage
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Damage_Dealt);
+
+// Dialogue
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Dialogue_ChoiceMade);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Dialogue_Finished);
+
+// Disguise
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Disguise_Applied);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Disguise_Exposed);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Disguise_IdentityRevealed);
+
+// Economy
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Economy_ItemSold);
+
+// Extortion
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Extortion_Resolved);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Extortion_Started);
+
+// Faction
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Faction_ChoiceMade);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Faction_LordOverthrown);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Faction_Promoted);
+
+// Fusion
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Fusion_Conflict);
+
+// GoldenFinger
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_GoldenFinger_Awakened);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_GoldenFinger_Backlash);
+
+// Herb
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Herb_Extracted);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Herb_Fled);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Herb_Mutated);
+
+// Interaction
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Interaction_Performed);
+
+// Inventory
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Inventory_Changed);
+
+// Item
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Item_BagBroken);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Item_Crafted);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Item_PickedUp);
+
+// Job
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Job_Assigned);
+
+// Karma
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Karma_Changed);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Karma_NpcVengeanceTriggered);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Karma_ProjectionChanged);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Karma_Recorded);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Karma_RetributionTriggered);
+
+// Law
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Law_CrimeReported);
+
+// Morality
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Morality_Changed);
+
+// Npc
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Npc_ActedIrrational);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Npc_BusinessFailed);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Npc_EmotionChanged);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Npc_EmotionContagion);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Npc_FavorChanged);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Npc_GrudgeInherited);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Npc_Intervened);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Npc_OpenedShop);
+
+// Path
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Path_ForkUnlocked);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Path_IrreversibleChoiceMade);
+
+// Patron
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Patron_Accepted);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Patron_Betrayed);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Patron_Demanded);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Patron_Refused);
+
+// Pill
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Pill_Consumed);
+
+// Player
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Player_Died);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Player_Enslaved);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Player_LevelUp);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Player_RedNamed);
+
+// Possession
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Possession_Succeeded);
+
+// Prodigy
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Prodigy_Adopted);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Prodigy_CoverBlown);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Prodigy_DiscipleContest);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Prodigy_Discovered);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Prodigy_ExposureRaised);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Prodigy_GuardianAssigned);
+
+// Profession
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Profession_Hired);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Profession_Promoted);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Profession_TreatmentNegotiated);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Profession_WagePaid);
+
+// Quest
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Quest_Completed);
+
+// Realm
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Realm_BreakthroughFinished);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Realm_Broken);
+
+// Region
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Region_Entered);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Region_GatherInteracted);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Region_HazardApplied);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Region_RealmOpened);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Region_SceneEntered);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Region_SecretRealmOpened);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Region_WorldEventTriggered);
+
+// Root
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Root_Ascended);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Root_Awakened);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Root_Reclassified);
+
+// Rule
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Rule_Exempted);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Rule_WeaklingKilled);
+
+// Scene
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Scene_ChangeRequested);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Scene_Changed);
+
+// Sect
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Sect_Annihilated);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Sect_Conquered);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Sect_HeirDesignated);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Sect_HeritageGranted);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Sect_MasterSucceeded);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Sect_OfficeAssigned);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Sect_RankPromoted);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Sect_RecruitResult);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Sect_RelationChanged);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Sect_SaintSelected);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Sect_Vassalized);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Sect_ZhangmenNoticed);
+
+// Servant
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Servant_BrandBroken);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Servant_Branded);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Servant_PromotedToDisciple);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Servant_Rebelled);
+
+// Settlement
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Settlement_Changed);
+
+// Shop
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Shop_DishConsumed);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Shop_Hiring);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Shop_PlayerHired);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Shop_PurchaseCompleted);
+
+// Social
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Social_FaceLost);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Social_FavorIncurred);
+
+// Story
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Story_SecretRevealed);
+
+// Sustenance
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Sustenance_FastingBroken);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Sustenance_HungerCritical);
+
+// Territory
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Territory_Disputed);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Territory_LocalSupportChanged);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Territory_Occupied);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Territory_Rebelled);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Territory_WarEscalated);
+
+// Tournament
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Tournament_Finished);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Tournament_RoundAdvanced);
+
+// Tribulation
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Tribulation_Failed);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Tribulation_Passed);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Tribulation_Started);
+
+// Weather
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_Weather_Changed);
+
+// World
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_World_AscensionTriggered);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_World_EmergentEventTriggered);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_World_Event);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_World_LayerChanged);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_World_Massacre);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_World_PickaxeOverdue);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_World_QiDepleted);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_World_QiReplenished);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_World_RealmCapReached);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_World_RegionMigrated);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_World_RipplePropagated);
+UE_DECLARE_GAMEPLAY_TAG_EXTERN(TAG_Event_World_StateChanged);
