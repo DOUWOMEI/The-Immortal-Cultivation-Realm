@@ -95,7 +95,6 @@ function checkBreakthroughReady(){
       P.flags.breakReady = true;
       Bus.emit('Event.Realm.BreakthroughReady', {realm:P.realm, stage:P.stage});
       toast('修炼经验已满！前往【渡劫台】突破！');
-      sfx('levelup');
     }
   }
 }
@@ -188,11 +187,9 @@ function doAlchemy(){
     Bus.emit('Event.Alchemy.Finished',{pill:'pill_exp'});
     questProgress('alchemy',1);
     toast('炼丹成功！获得【聚气丹】');
-    sfx('craft');
   } else {
     Bus.emit('Event.Alchemy.Failed',{});
     toast('炼丹失败，灵草化为灰烬…');
-    sfx('fail');
   }
   saveGame(); return ok;
 }
@@ -200,8 +197,8 @@ function doForge(){
   if((P.inventory.ore_low||0)<2){ toast('灵矿不足（需 2 块玄铁）'); return null; }
   removeItem('ore_low',2);
   const ok = Math.random()<0.7;
-  if(ok){ addItem('sword_iron',1); P.prof.forge+=20; toast('炼器成功！获得【玄铁剑】'); sfx('craft'); }
-  else { toast('炼器失败…'); sfx('fail'); }
+  if(ok){ addItem('sword_iron',1); P.prof.forge+=20; toast('炼器成功！获得【玄铁剑】'); }
+  else { toast('炼器失败…'); }
   saveGame(); return ok;
 }
 

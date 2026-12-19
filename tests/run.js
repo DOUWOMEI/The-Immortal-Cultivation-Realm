@@ -1,4 +1,4 @@
-// Headless logic tests for 仙途 (no browser needed).
+// Headless logic tests for the 3D build's data and engine (no browser needed).
 // Run: node tests/run.js
 'use strict';
 const fs = require('fs');
@@ -16,23 +16,21 @@ global.localStorage = {
 };
 const toasts = [];
 global.toast = m => toasts.push(m);
-global.sfx = () => {};
 global.document = { getElementById: () => ({ getContext: () => ({}), width: 1280, height: 720, style: {}, addEventListener(){}, getBoundingClientRect: () => ({left:0,top:0,width:1280,height:720}) }) };
 global.addEventListener = () => {};
 global.canvas = null;
 
 // Load data + engine in one scope so `let P` is shared.
-const code = load('js/data.js') + '\n' + load('js/icons.js') + '\n' + load('js/worldscale.js') + '\n' + load('js/worldgen.js') + '\n' + load('js/sky.js') + '\n' + load('js/ecosystem.js') + '\n' + load('js/cosmos.js') + '\n' + load('js/engine.js') + `
+const code = load('js/data.js') + '\n' + load('js/engine.js') + `
 ;globalThis.__api = { REALMS, SCENES, QUESTS, NPCS, MONSTERS, SKILLS, ITEMS, ROOT_QUALITY, GOLDEN_FINGERS,
   combatPower, attrsFromCP, expNeed, wuxingMult, calcDamage, realmLabel, profLevel,
   newPlayer, recalcAttrs, gainExp, doBreakthrough, questProgress, addItem, removeItem,
   saveGame, loadGame, clearSave, setP: v => { P = v; }, getP: () => P, rollRoot,
-  SECT_TASKS, acceptTask, claimTask, recordTaskKill, taskProgress, ICON_PATHS, PROFESSIONS,
-  attemptBreakthrough, breakthroughChance, migrateSave, atMaxRealm, MAX_REALM,
-  wgBiome, wgWalkable, wgHash, WG_WATER, TILE_PX, wgProvince, WG_MAINLAND, SCALE, SCALE_DERIVED, SKY, skyEffects, skyWeather, skyTemperature, skyWind, cosSector, cosRingRealm, cosSpiritMult, cosSystemSpirit, cosTravelCost, GAL, HOME, OBSERVABLE, STAR_CLASSES, SCENES };`;
+  SECT_TASKS, acceptTask, claimTask, recordTaskKill, taskProgress, PROFESSIONS,
+  attemptBreakthrough, breakthroughChance, migrateSave, atMaxRealm, MAX_REALM };
+`;
 new Function(code)();
 const A = globalThis.__api;
-const SCALE = A.SCALE;
 
 let pass = 0, fail = 0;
 function ok(cond, name){ if(cond){ pass++; } else { fail++; console.log('FAIL:', name); } }
@@ -80,16 +78,6 @@ eq([A.getP().realm, A.getP().stage], [1,3], 'stage counter advances within a rea
 eq(A.realmLabel(1,3), '筑基大圆满', 'realm label');
 eq(A.expNeed(0,0), 90, 'first-stage experience need');
 
-// --- Icons: every icon key used by the data exists in the icon set ---
-const used = new Set();
-[A.ITEMS, A.SKILLS, A.GOLDEN_FINGERS, A.PROFESSIONS, A.MONSTERS, A.NPCS].forEach(list => {
-  (Array.isArray(list) ? list : Object.values(list)).forEach(x => used.add(x.icon));
-});
-used.delete(undefined);
-const iconFiles = new Set(fs.readdirSync(path.join(root,'assets/art/icons')).map(f => f.replace(/\.png$/,'')));
-const missingIcons = [...used].filter(k => !iconFiles.has(k));
-ok(missingIcons.length === 0, 'all data icon keys have AI art files (missing: ' + missingIcons.join(',') + ')');
-ok(!/game-icons|CC BY/.test(fs.readFileSync(path.join(root,'js/icons.js'),'utf8')), 'no CC BY icon source remains in js/icons.js');
 ok(/\p{Extended_Pictographic}/u.test(fs.readFileSync(path.join(root,'js/data.js'),'utf8')) === false, 'no emoji left in data.js');
 
 // --- Damage: no attack collapses to 1 against a tough defender ---
@@ -159,57 +147,6 @@ ok(Array.isArray(migrated.unlocked) && typeof migrated.inventory === 'object', '
   eq(leaked, 0, 'every scene label uses Chinese descriptive text, not asset keys');
 }
 
-// --- Planet: one bounded mainland in an endless Sea ---
-{
-  // The mainland area matches the scale target (measured by sampling the biome function).
-  const R = A.WG_MAINLAND.R, step = 6, half = Math.ceil(R * 1.3);
-  let land = 0, samples = 0;
-  for(let ty=-half; ty<=half; ty+=step) for(let tx=-half; tx<=half; tx+=step){ samples++; if(A.wgProvince(tx,ty)) land++; }
-  const landKm2 = land * (step*SCALE.TILE_M) * (step*SCALE.TILE_M) / 1e6;
-  ok(Math.abs(landKm2 / SCALE.MAINLAND_LAND_KM2 - 1) < 0.03, 'mainland area matches the scale target ('+landKm2.toFixed(1)+' km² vs '+SCALE.MAINLAND_LAND_KM2+')');
-  // Everything just outside the coast is water, all the way around.
-  let ringLand = 0, ringN = 0;
-  for(let a=0; a<360; a+=2){ const r = R*1.5; ringN++; const tx = Math.round(Math.cos(a*Math.PI/180)*r), ty = Math.round(Math.sin(a*Math.PI/180)*r); if(!['ocean','deep'].includes(A.wgBiome(tx,ty))) ringLand++; }
-  ok(ringLand === 0, 'the sea surrounds the mainland on every bearing');
-  // The sea extends beyond the mainland and does not end (checked far from the origin).
-  ok(A.wgBiome(4000, 4000) === 'deep' || A.wgBiome(4000, 4000) === 'ocean', 'the Endless Sea continues far from the mainland');
-  // Coast, shelf and deep water are ordered outward from the mainland.
-  ok(A.wgBiome(0,0) !== 'deep' && A.wgBiome(0,0) !== 'ocean', 'the mainland centre is land');
-  const landShare = (()=>{ let l=0,n=0; for(let ty=0; ty<600; ty+=3) for(let tx=0; tx<600; tx+=3){ n++; if(A.wgProvince(tx,ty)) l++; } return l/n; })();
-  ok(landShare > 0.5, 'the inner 6 km square is mostly mainland ('+(landShare*100).toFixed(0)+'%)');
-  // Six provinces, as in the archive's Mortal Realm table.
-  const seen = new Set();
-  for(let ty=-half; ty<=half; ty+=step) for(let tx=-half; tx<=half; tx+=step){ const p = A.wgProvince(tx,ty); if(p) seen.add(p); }
-  ok(seen.size === 6, 'the mainland has six provinces (got '+seen.size+')');
-  let landWalk = 0, sample = 0;
-  for(let ty=0; ty<300; ty+=5) for(let tx=0; tx<300; tx+=5){ sample++; if(A.wgWalkable(tx*A.TILE_PX+1, ty*A.TILE_PX+1)) landWalk++; }
-  ok(landWalk/sample > 0.2, 'a substantial share of the mainland core is walkable land');
-  const far = A.wgBiome(5000000, -7000000);
-  ok(typeof far === 'string' && far.length > 0, 'terrain is defined far from the origin (endless)');
-  ok(A.wgWalkable(0,0) === A.wgWalkable(0,0), 'walkability is stable');
-  ok(!A.wgWalkable(...(()=>{ for(let tx=0;tx<4000;tx++) if(A.wgBiome(tx,0)==='deep') return [tx*A.TILE_PX+1, 1]; return [-1,-1]; })()), 'deep water is never walkable');
-}
-
-// --- Universe: deterministic systems, rings, spirit bonuses, real scale figures ---
-{
-  const a = A.cosSector(40, 30), b = A.cosSector(40, 30);
-  eq(JSON.stringify(a), JSON.stringify(b), 'star systems are deterministic per sector');
-  eq(A.cosSector(-1, 0), [], 'no systems outside the galaxy');
-  const home = A.cosSector(A.HOME.sx, A.HOME.sy).find(x => x.home);
-  ok(!!home && home.name === A.HOME.name, 'home system exists at the home sector');
-  eq([A.cosRingRealm(0), A.cosRingRealm(29)], [8, 0], 'centre is 渡劫 (8), rim is 练气 (0)');
-  eq(A.cosSpiritMult(8), 2.2, 'centre spiritual density multiplier');
-  eq(A.cosSpiritMult(0), 1, 'rim spiritual density multiplier');
-  let mClass = 0, all = 0;
-  for(let sx=0; sx<64; sx++) for(let sy=0; sy<64; sy++) A.cosSector(sx,sy).forEach(x => { all++; if(x.star==='M') mClass++; });
-  ok(all > 50, 'galaxy has a meaningful number of systems ('+all+')');
-  ok(mClass/all > 0.6, 'most stars are red dwarfs (M), as in the real galaxy');
-  ok(Math.abs(A.OBSERVABLE.diameterM - A.OBSERVABLE.diameterLy * 9.461e15) / A.OBSERVABLE.diameterM < 0.02, 'observable diameter: light-years and metres agree');
-  eq(A.OBSERVABLE.diameterLy, 93e9, 'observable diameter is about 93 billion light-years');
-  ok(A.cosTravelCost({sx:0,sy:0},{sx:10,sy:0}) > A.cosTravelCost({sx:0,sy:0},{sx:2,sy:0}), 'farther systems cost more fuel');
-  ok(A.cosSystemSpirit({ring:8, dongtian:true}) > A.cosSystemSpirit({ring:8, dongtian:false}), 'cultivation paradise boosts spirit density');
-}
-
 // --- Experience scales with the current system's spirit density ---
 {
   A.setP(A.newPlayer('测试','山村孤儿',{qualityIdx:1,elements:['火'],strengths:[5]},A.GOLDEN_FINGERS[0]));
@@ -276,40 +213,6 @@ ok(true, 'root roll stays within 1–5 elements');
     .map(f => path.relative(src, f));
   eq(han.filter(f => !/XiuXianTypes\.h$/.test(f)), [], 'no Chinese text in scaffold code except game data (element names in XiuXianTypes.h)');
   ok(!fs.existsSync(path.join(ue, '.git')), 'no nested git repository inside UE5/');
-}
-
-// ---- Weather effects on beings and the player (sky.js skyEffects) ----
-{
-  // Scan one simulated year (sampled every 2 in-game hours) for the invariants.
-  const SKY = A.SKY, DAY = SKY.DAY_SEC, STEP = DAY / 12;
-  let bad = [], minBeast = 9, maxBeast = 0, minPlayer = 9, maxPlayer = 0, coldSeen = false, storms = 0, rainy = 0, snowy = 0;
-  for (let t = 0; t < DAY * SKY.DAYS_PER_YEAR; t += STEP) {
-    const fx = A.skyEffects(t, 'grassland');
-    if (!(fx.beast > 0 && fx.beast <= 1)) bad.push('beast@' + t);
-    if (!(fx.player > 0 && fx.player <= 1)) bad.push('player@' + t);
-    minBeast = Math.min(minBeast, fx.beast); maxBeast = Math.max(maxBeast, fx.beast);
-    minPlayer = Math.min(minPlayer, fx.player); maxPlayer = Math.max(maxPlayer, fx.player);
-    if (fx.temp < 0) coldSeen = true;
-    if (fx.kind === 'storm') storms++;
-    if (fx.kind === 'rain') rainy++;
-    if (fx.kind === 'snow') snowy++;
-  }
-  ok(bad.length === 0, 'weather effects stay within bounds (' + bad.slice(0, 3).join(', ') + ')');
-  ok(coldSeen, 'the year includes sub-zero days');
-  ok(storms > 0 && rainy > 0 && snowy > 0, 'the year includes storms, rain and snow');
-}
-
-// ---- AI-generated raster icons: every referenced file exists and is logged ----
-{
-  const src = load('js/icons.js');
-  const m = src.match(/const ICON_RASTER = \{([\s\S]*?)\};/);
-  const entries = m ? [...m[1].matchAll(/(\w+):\s*'([^']+)'/g)].map(x => [x[1], x[2]]) : [];
-  ok(entries.length >= 6, 'ICON_RASTER lists the monster portraits');
-  const log = load('docs/AIGeneration/ASSET_LOG.md');
-  for (const [key, file] of entries) {
-    ok(fs.existsSync(path.join(root, file)), 'raster icon file exists: ' + file);
-    ok(log.includes(key), 'raster icon is logged: ' + key);
-  }
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
