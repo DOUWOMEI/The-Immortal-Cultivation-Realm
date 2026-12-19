@@ -1,6 +1,6 @@
 # The Immortal Cultivation Realm
 
-A real-time 3D cultivation RPG built with Three.js. You start as a nameless village youth with a random origin, spiritual root, and golden finger, and rise through the training grounds toward the sect.
+A real-time 3D cultivation RPG built with Three.js. You begin in orbit above a planet modelled on Earth's continents, then descend to a starter village. You start as a nameless village youth with a random origin, spiritual root, and golden finger, and rise through the training grounds toward the sect.
 
 ## Run
 Download or clone the project, then double-click `index.html` to open it in a browser. No server or install is needed (Chrome, Edge, Firefox or Safari with WebGL 2).
@@ -16,7 +16,9 @@ node tests/run.js
 ## Controls
 | Key | Action |
 |---|---|
-| Mouse drag | Orbit the camera |
+| G | Descend from orbit to the village (from the planet view) |
+| R | Ascend back to orbit (from the village) |
+| Mouse drag | Orbit the camera (on the planet: rotate the globe) |
 | Mouse wheel | Zoom |
 | W A S D | Move |
 | Shift | Sprint |
@@ -27,7 +29,9 @@ node tests/run.js
 | Esc | Close dialogue or panel |
 
 ## Current Scope
-- **Scenes:** 新手村 (village) and 练武场 (training ground), linked by a portal.
+- **Planet:** 6,371 km radius, Earth-style continents placed from real latitude and longitude, oceans, clouds and atmosphere. Relief is exaggerated ×15 so mountains are visible from orbit; continent shapes are approximate, not survey-accurate.
+- **Scenes:** 新手村 (village) at the Zhengzhou position, and 练武场 (training ground), linked by a portal.
+- **Art:** hero, monsters and spirit pines are AI-generated sprites (see `docs/AIGeneration/ASSET_LOG.md`, rights pending); terrain, sky, rocks and buildings are procedural.
 - **Combat:** beasts wander, aggro, chase, attack, drop items and stones, and respawn.
 - **Quests:** the first quest (defeat wolves) is tracked on the HUD.
 - **Dialogue:** the village chief and the training-ground portal are wired up; other NPCs and systems from the design archive are not yet ported to the 3D build.
@@ -35,9 +39,13 @@ node tests/run.js
 
 ## Repository Layout
 ```
-index.html           Entry point (3D game page)
+index.html           Entry point (3D game page; double-click to open)
 js3d/main3d.js       Game loop, input, combat, AI, dialogue, HUD
-js3d/scene3d.js      Procedural world, sky, props, characters, effects
+js3d/scene3d.js      Procedural world, sky, props, sprite builders, effects
+js3d/planet3d.js     Planet: terrain, oceans, clouds, atmosphere, stars
+js3d/art.js          Embedded sprite art (data URIs, runs from file://)
+assets/3d/art/       AI-generated art sources (transparent PNG)
+docs/AIGeneration/   Asset log
 js/data.js           Content data (realms, roots, skills, monsters, NPCs, quests, scenes)
 js/engine.js         Engine layer (player state, combat formulas, cultivation, economy, saves)
 vendor/three/        Vendored Three.js 0.170.0 (MIT)

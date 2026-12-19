@@ -31,7 +31,7 @@ window.toast = function toast(msg) {
 
 /* ---------- 渲染器与场景 ---------- */
 const canvas = $('gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
@@ -42,6 +42,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xd8c8a2, 70, 260);
+const localFog = scene.fog;
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 900);
 
 const SUN_DIR = new THREE.Vector3(0.55, 0.62, 0.36).normalize();
@@ -60,6 +61,7 @@ scene.add(sun); scene.add(sun.target);
 
 const embers = SC.makeEmbers(260);
 scene.add(embers);
+PLANET.build(scene);
 
 const worldRoot = new THREE.Group();
 scene.add(worldRoot);
@@ -94,7 +96,7 @@ const AREAS = {
       for (let i = 0; i < 70; i++) {
         const x = (r() - 0.5) * 128, z = (r() - 0.5) * 92;
         if (Math.hypot(x, z) < 30 || (Math.abs(z) < 4 && x > 12)) continue;
-        SC.addTree(w, x, z, 0.8 + r() * 0.7, i);
+        SC.addSpriteTree(w, x, z, 0.8 + r() * 0.5, 'tree_spirit_pine');
       }
       for (let i = 0; i < 14; i++) {
         const x = (r() - 0.5) * 120, z = (r() - 0.5) * 90;
@@ -141,6 +143,10 @@ let currentArea = null;
 let dialogOpen = null;
 let panelOpen = false;
 let started = false;
+// 视角模式：'planet'（星球轨道视角） | 'local'（本地三维地图）
+let mode = 'planet';
+let planetYaw = 0, planetPitch = 1.1, planetDist = 2.2 * PLANET.R;
+let trans = null;   // 镜头过渡 { t, dur, step, done }
 let pl = null;            // 玩家实体（渲染 + 运动）
 let mons = [];            // 妖兽
 let projectiles = [];     // 火球
@@ -151,9 +157,10 @@ const cam = { yaw: Math.PI, pitch: 0.36, dist: 7.5, look: new THREE.Vector3(), d
 
 /* ---------- NPC ---------- */
 function spawnNpcFigure(x, z, o) {
-  const fig = SC.makeFigure({ robe: o.robe || 0x5a4a6a, accent: o.accent || 0xd4af37, scale: 1 });
+  const fig = SC.makeSpriteHero();
+  fig.body.material = fig.body.material.clone();
+  fig.body.material.color.set(o.robe || 0xffffff);
   fig.group.position.set(x, SC.groundHeight(x, z), z);
-  fig.group.rotation.y = Math.atan2(-x, -z);
   worldRoot.add(fig.group);
   const label = SC.makeLabel(o.name, { color: '#ffe9a8', size: 2.4 });
   label.position.set(x, 2.55, z);
@@ -182,6 +189,7 @@ function enterScene(key) {
   if (!area) return;
   clearWorld();
   currentArea = key;
+  setLocal();
   worldRoot.add(SC.makeGround(area.W, area.H, area.colors));
   worldRoot.add(SC.makeGrass(area.grass, area.W, area.H, 7 + key.length));
   area.build(W3);
@@ -207,11 +215,11 @@ function enterScene(key) {
 
 /* ---------- 玩家实体 ---------- */
 function createPlayerEntity() {
-  const fig = SC.makeFigure({ robe: 0x2b3a67, accent: 0xd4af37, hair: 0x101014, sword: true, scale: 1 });
+  const fig = SC.makeSpriteHero();
   const aura = SC.makeAura(0x7dd3fc, 0.95);
   fig.group.add(aura);
   const label = SC.makeLabel(P.name, { color: '#ffe9a8', size: 2.4 });
-  label.position.set(0, 2.55, 0);
+  label.position.set(0, 2.25, 0);
   fig.group.add(label);
   return {
     root: fig.group, body: fig.body, arms: fig.arms, aura,
@@ -222,15 +230,15 @@ function createPlayerEntity() {
 
 /* ---------- 妖兽 ---------- */
 function spawnMonster(def, x, z) {
-  const beast = SC.makeBeast(def);
+  const beast = SC.makeSpriteBeast(def);
   beast.group.position.set(x, SC.groundHeight(x, z), z);
   worldRoot.add(beast.group);
   const maxHp = Math.round(40 * def.hp * (1 + def.realm * 1.8) * (1 + def.stage * 0.12));
   const label = SC.makeLabel(def.name, { color: def.boss ? '#ffd27a' : '#e8f0ff', size: 2.0 });
-  label.position.set(0, 2.2 * beast.scale + 0.6, 0);
+  label.position.set(0, beast.height + 0.6, 0);
   const bar = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xe5484d }));
   bar.scale.set(1.4, 0.16, 1);
-  bar.position.set(0, 2.2 * beast.scale + 0.25, 0);
+  bar.position.set(0, beast.height + 0.25, 0);
   const holder = new THREE.Group();
   holder.add(label); holder.add(bar);
   beast.group.add(holder);
@@ -281,7 +289,7 @@ function faceNearestTarget(range) {
 }
 
 function startAttack() {
-  if (pl.down || pl.attack || panelOpen || dialogOpen) return;
+  if (mode !== 'local' || pl.down || pl.attack || panelOpen || dialogOpen) return;
   faceNearestTarget(3.0);
   pl.attack = { t: 0, hit: false };
 }
@@ -309,7 +317,7 @@ function damageMonster(m, res) {
   m.hp -= res.dmg;
   m.state = 'chase';
   shockwave(m.x, m.z, 0.8, 0xffe2a0);
-  floatText(String(res.dmg) + (res.crit ? '!' : ''), m.x, 2.6 * m.beast.scale, m.z, res.crit ? '#ff7a59' : '#ffe9a8');
+  floatText(String(res.dmg) + (res.crit ? '!' : ''), m.x, m.beast.height + 0.4, m.z, res.crit ? '#ff7a59' : '#ffe9a8');
   m.bar.scale.x = 1.4 * clamp(m.hp / m.maxHp, 0, 1);
   if (m.hp <= 0) killMonster(m);
 }
@@ -326,7 +334,7 @@ function killMonster(m) {
 }
 
 function castFireball() {
-  if (pl.down || dialogOpen || panelOpen || pl.castCd > 0) return;
+  if (mode !== 'local' || pl.down || dialogOpen || panelOpen || pl.castCd > 0) return;
   if (P.mp < 8) { toast('灵力不足'); return; }
   P.mp -= 8; pl.castCd = 2.2;
   faceNearestTarget(12);
@@ -416,7 +424,7 @@ function updateMonsters(dt) {
     m.z = clamp(m.z, -AREAS[currentArea].H / 2 + 2, AREAS[currentArea].H / 2 - 2);
     m.root.position.set(m.x, SC.groundHeight(m.x, m.z), m.z);
     const t = performance.now() / 1000;
-    m.beast.body.position.y = 0.6 + Math.sin(t * 3 + m.sx) * 0.03 * (m.state === 'chase' ? 2 : 1);
+    m.beast.body.position.y = (m.beast.baseY || 0) + Math.sin(t * 3 + m.sx) * 0.03 * (m.state === 'chase' ? 2 : 1);
     m.bar.material.color.set(m.hp / m.maxHp < 0.3 ? 0xff5a5a : 0xe5484d);
     }
 }
@@ -561,7 +569,7 @@ function updateCamera(dt) {
 
 /* ---------- 交互 ---------- */
 function interact() {
-  if (dialogOpen || panelOpen || pl.down) return;
+  if (mode !== 'local' || dialogOpen || panelOpen || pl.down) return;
   const portal = nearestPortal();
   if (portal) { enterScene(portal.to); return; }
   const n = nearestNpc();
@@ -637,6 +645,14 @@ function updateHud(now) {
   const q = QUESTS.find(x => x.id === P.quests.active);
   const prog = q ? (P.quests.progress && P.quests.progress[q.id]) || 0 : 0;
   $('hudQuest').textContent = q ? `${q.act}：${q.name}（${Math.min(prog, q.count)}/${q.count}）` : '';
+  if (mode === 'planet') {
+    $('hudScene').textContent = '星球视角 · 以真实地球为蓝本的修仙大陆';
+    $('hudQuest').textContent = '';
+    $('skillbar').style.display = 'none';
+    $('prompt').textContent = `按 G 降落至「${PLANET.LAND.name}」 · 拖动旋转 · 滚轮缩放`;
+    $('prompt').style.display = 'block';
+    return;
+  }
   const n = nearestNpc(), p = nearestPortal();
   const tip = p ? `按 E 前往${p.label.replace('前往', '')}` : n ? `按 E 与${n.def.name}交谈` : '';
   $('prompt').textContent = tip;
@@ -658,6 +674,8 @@ window.addEventListener('keydown', e => {
   else if (k === '1') castFireball();
   else if (k === 'e') interact();
   else if (k === 'c') togglePanel();
+  else if (k === 'g') descend();
+  else if (k === 'r') ascend();
   else if (k === 'escape') {
     if (dialogOpen) closeDialog();
     else if (panelOpen) togglePanel();
@@ -670,12 +688,18 @@ canvas.addEventListener('mousedown', e => { cam.dragging = true; cam.lastDragT =
 window.addEventListener('mouseup', () => { cam.dragging = false; });
 window.addEventListener('mousemove', e => {
   if (!cam.dragging) return;
-  cam.yaw -= e.movementX * 0.0045;
-  cam.pitch = clamp(cam.pitch + e.movementY * 0.0035, 0.08, 1.1);
+  if (mode === 'planet') {
+    planetYaw -= e.movementX * 0.005;
+    planetPitch = clamp(planetPitch + e.movementY * 0.004, 0.05, 1.5);
+  } else {
+    cam.yaw -= e.movementX * 0.0045;
+    cam.pitch = clamp(cam.pitch + e.movementY * 0.0035, 0.08, 1.1);
+  }
   cam.lastDragT = performance.now() / 1000;
 });
 canvas.addEventListener('wheel', e => {
-  cam.dist = clamp(cam.dist + e.deltaY * 0.006, 3, 14);
+  if (mode === 'planet') planetDist = clamp(planetDist * (1 + e.deltaY * 0.001), PLANET.landRadius * 1.01, 6e7);
+  else cam.dist = clamp(cam.dist + e.deltaY * 0.006, 3, 14);
   e.preventDefault();
 }, { passive: false });
 
@@ -688,24 +712,120 @@ function beginNewGame() {
   recalcAttrs(); P.hp = P.maxHp; P.mp = P.maxMp;
   started = true;
   $('start').style.display = 'none';
-  enterScene('village');
+  enterPlanet();
 }
 $('btnStart').onclick = beginNewGame;
 $('dlgClose').onclick = closeDialog;
 $('panelClose').onclick = togglePanel;
+
+
+/* ---------- 视角模式：星球 ⇄ 本地 ---------- */
+const fadeEl = $('fade');
+function fadeThen(fn) {
+  fadeEl.style.opacity = '1';
+  setTimeout(() => {
+    fn();
+    setTimeout(() => { fadeEl.style.opacity = '0'; }, 60);
+  }, 380);
+}
+function setLocal() {
+  mode = 'local';
+  worldRoot.visible = true;
+  PLANET.group.visible = false;
+  sky.visible = true;
+  scene.fog = localFog;
+  camera.near = 0.1; camera.far = 900; camera.updateProjectionMatrix();
+  $('skillbar').style.display = '';
+}
+function setPlanet() {
+  mode = 'planet';
+  worldRoot.visible = false;
+  PLANET.group.visible = true;
+  sky.visible = false;
+  scene.fog = null;
+  camera.near = 1000; camera.far = 4e8; camera.updateProjectionMatrix();
+}
+function orbitDir() {
+  return new THREE.Vector3(Math.sin(planetYaw) * Math.cos(planetPitch), Math.sin(planetPitch), Math.cos(planetYaw) * Math.cos(planetPitch));
+}
+function enterPlanet() {
+  setPlanet();
+  trans = null;
+  planetDist = 2.2 * PLANET.R;
+  toast('已从星海俯瞰大地 · 按 G 降落至新手村');
+}
+// 过渡使用墙钟时间，不受帧率影响（低帧率设备也能按时完成降落/升空）
+function startTrans(dur, step, done) { trans = { t0: performance.now(), dur: dur * 1000, step, done }; }
+function stepTrans() {
+  const k = Math.min(1, (performance.now() - trans.t0) / trans.dur);
+  trans.step(k * k * (3 - 2 * k));
+  if (k >= 1) { const d = trans.done; trans = null; if (d) d(); }
+}
+// 降落：沿星球表面法线方向下降到降落点（新手村），然后切换到三维本地地图
+function descend() {
+  if (mode !== 'planet' || trans) return;
+  const center = PLANET.center.clone();
+  const p0 = camera.position.clone();
+  const dir0 = p0.clone().sub(center).normalize();
+  const dist0 = p0.distanceTo(center);
+  const up = new THREE.Vector3(0, 1, 0);
+  const distT = PLANET.landRadius + 6;
+  const look0 = center.clone();
+  const origin = new THREE.Vector3(0, 0, 0);
+  startTrans(4.2, e => {
+    const dir = dir0.clone().lerp(up, e).normalize();
+    const dist = dist0 + (distT - dist0) * Math.pow(e, 1.4);
+    camera.position.copy(center).addScaledVector(dir, dist);
+    camera.lookAt(look0.clone().lerp(origin, e));
+  }, () => {
+    fadeThen(() => { enterScene('village'); toast(`降落于${PLANET.LAND.name}`); });
+  });
+}
+// 升空：返回星球轨道视角（只在新手村可用）
+function ascend() {
+  if (mode !== 'local' || trans || dialogOpen || panelOpen) return;
+  if (currentArea !== 'village') { toast('请先返回新手村再升空'); return; }
+  fadeThen(() => {
+    setPlanet();
+    const center = PLANET.center.clone();
+    const up = new THREE.Vector3(0, 1, 0);
+    const distS = PLANET.landRadius + 6;
+    const oDir = orbitDir();
+    const distE = planetDist;
+    camera.position.copy(center).addScaledVector(up, distS);
+    startTrans(3.6, e => {
+      const dir = up.clone().lerp(oDir, e).normalize();
+      const dist = distS + (distE - distS) * Math.pow(e, 0.8);
+      camera.position.copy(center).addScaledVector(dir, dist);
+      camera.lookAt(center);
+    }, null);
+  });
+}
+function updatePlanetCamera(dt) {
+  const center = PLANET.center;
+  camera.position.copy(center).addScaledVector(orbitDir(), planetDist);
+  camera.lookAt(center);
+  // 太阳方向：从星球中心射向光照面
+  sun.target.position.copy(center);
+  sun.position.copy(center).addScaledVector(SUN_DIR, 1e6);
+  PLANET.update(dt);
+}
 
 /* ---------- 主循环 ---------- */
 let lastT = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000);
   lastT = now;
-  if (started && pl) {
-    updatePlayer(dt);
-    updateMonsters(dt);
-    updateProjectiles(dt);
-    updateVfx(dt);
-    pl.castCd = Math.max(0, pl.castCd);
-    updateCamera(dt);
+  if (started) {
+    if (trans) stepTrans();
+    else if (mode === 'planet') updatePlanetCamera(dt);
+    else if (pl) {
+      updatePlayer(dt);
+      updateMonsters(dt);
+      updateProjectiles(dt);
+      updateVfx(dt);
+      updateCamera(dt);
+    }
     updateHud(now);
   }
   renderer.render(scene, camera);
@@ -715,6 +835,7 @@ requestAnimationFrame(frame);
 
 // 供自动化测试与调试使用
 window.__xiu3d = {
+  get mode() { return mode; }, get trans() { return !!trans; }, descend, ascend,
   get P() { return P; }, get pl() { return pl; }, get mons() { return mons; },
   enterScene, keys, cam, camera, interact, castFireball, startAttack, beginNewGame, AREAS,
   get area() { return currentArea; }, renderer,
