@@ -251,6 +251,12 @@ const ICON_RASTER = {
   ore_mid: 'assets/art/icons/ore_mid.png',
   ore_high: 'assets/art/icons/ore_high.png',
   pill_heal: 'assets/art/icons/pill_heal.png',
+  pill_break: 'assets/art/icons/pill_break.png',
+  sword_wood: 'assets/art/icons/sword_wood.png',
+  sword_star: 'assets/art/icons/sword_star.png',
+  armor_cloth: 'assets/art/icons/armor_cloth.png',
+  armor_star: 'assets/art/icons/armor_star.png',
+  wine: 'assets/art/icons/wine.png',
   talisman: 'assets/art/icons/talisman.png',
 };
 /* Inline SVG markup for HTML panels (tinted by `color`). */
