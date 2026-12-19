@@ -1,56 +1,56 @@
-# 仙途 · The Immortal Cultivation Realm（爽文修仙）
+# The Immortal Cultivation Realm
 
-一款随机开局的修仙爽文 RPG。你被随机投入修仙界，灵根、出身、金手指皆随机，
-从新手村一路修炼至渡劫飞升。数值、境界、剧情与场景取自完整 UE5 开发档案 (`docs/ARCHIVE_UE5.md`)。
+A random-start cultivation power-fantasy RPG. You are dropped into a cultivation world with a random name, origin, spiritual root, and golden finger, and you rise from a starter village to tribulation and ascension. Numbers, realms, story, and scenes come from the full UE5 development archive (`docs/ARCHIVE_UE5.md`).
 
-## 运行
-直接用浏览器打开 `index.html`，或在项目目录执行：
+## Run
+Open `index.html` directly in a browser, or from the project directory:
 ```
 python3 -m http.server 8000
 ```
-然后访问 http://localhost:8000
+Then visit http://localhost:8000
 
-## 操作
-| 键 | 功能 |
+## Controls
+| Key | Action |
 |---|---|
-| WASD | 移动 |
-| J / 鼠标左键 | 普通攻击 |
-| Space | 闪避（无敌帧） |
-| Tab | 锁定最近妖兽 |
-| 1–4 | 释放功法 |
-| E | 互动（NPC、传送门、采集、渡劫、打坐） |
-| I / C / M / F | 储物袋 / 角色 / 地图 / 炼丹房 |
-| Esc | 暂停 / 存档 |
+| WASD | Move |
+| J / Left mouse | Basic attack |
+| Space | Dodge (invulnerability frames) |
+| Tab | Lock onto nearest beast |
+| 1–4 | Cast skills |
+| E | Interact (NPCs, portals, gathering, tribulation, meditation) |
+| I / C / M / F | Inventory / Character / Map / Alchemy room |
+| Esc | Pause / save |
 
-## 主线（七幕）
-村外妖兽 → 拜入青云宗 → 宗门任务 → 秘境蛟龙 → 炼丹大成 → 宗门大比 → 渡劫飞升
+## Main Quest (Seven Acts)
+Village beasts → Join the sect → Sect tasks → Secret-realm dragon → Alchemy mastery → Sect tournament → Tribulation and ascension
 
-## 核心系统
-- **境界**：9 大境 × 小阶段，战力 B:30 → 12,000,000（档案公式）。
-- **灵根**：单/双/三/四/五/混沌，五行相生相克（相克 ×1.45，相生 ×1.3）。
-- **金手指**：开局随机赋予 8 种之一。
-- **业力与立场**：击杀、救助影响正道/魔道立场。
-- **存档**：浏览器本地存储，每 2 秒自动保存。
+## Core Systems
+- **Realms:** 9 major realms with sub-stages; combat power from B:30 to 12,000,000 (archive formulas).
+- **Spiritual roots:** single, dual, triple, quad, five-element, and chaos roots. Five-element generating bonus ×1.3, overcoming bonus ×1.45.
+- **Golden fingers:** 8 possible traits, one randomly granted at start.
+- **Karma and alignment:** kills and deeds shift the player toward righteous or demonic alignment.
+- **Saves:** stored in browser local storage, autosaved every 2 seconds.
 
-## 仓库结构
+## Repository Layout
 ```
-index.html        入口
-css/style.css     界面样式
-js/data.js        数值与内容数据（境界、灵根、功法、怪物、NPC、任务、场景）
-js/engine.js      引擎层（事件总线、玩家状态、业力、修炼、战斗公式、经济、存档）
-js/world.js       世界层（场景、实体、碰撞、输入、渲染）
-js/ui.js          界面层（HUD、面板、对话、任务板、渡劫演出、音效）
-js/main.js        启动与开局
-docs/TEAM.md      专家团队编制与铁律
-docs/ARCHIVE_UE5.md  完整 UE5 开发档案（设计依据）
+index.html           Entry point
+css/style.css        UI styling
+js/data.js           Content data (realms, roots, skills, monsters, NPCs, quests, scenes)
+js/engine.js         Engine layer (event bus, player state, karma, cultivation, combat formulas, economy, saves)
+js/world.js          World layer (scenes, entities, collision, input, rendering)
+js/ui.js             UI layer (HUD, panels, dialogue, task board, tribulation sequence, sound)
+js/main.js           Startup and new-game flow
+docs/TEAM.md         Specialist team charter and iron rules
+docs/STAFFING.md     Phased staffing plan
+docs/ARCHIVE_UE5.md  Full UE5 development archive (design reference)
 ```
 
-## 路线图
-- [x] MVP：新手村 + 练武场 + 修炼经验升级
-- [x] 核心循环：洞府、坊市、炼丹房、储物、存档
-- [x] 成长爆发：突破与渡劫演出（原型）
-- [ ] 内容扩展：秘境、演武场大比、更多场景与怪物
-- [ ] UE5 3A 版本迁移（Lumen / Nanite / World Partition）
+## Roadmap
+- [x] MVP: starter village + training ground + experience-based leveling
+- [x] Core loop: cave, market, alchemy room, inventory, saves
+- [x] Payoff: breakthrough and tribulation presentation (prototype)
+- [ ] Content expansion: secret realms, tournament, more scenes and monsters
+- [ ] UE5 3A migration (Lumen / Nanite / World Partition)
 
-## 许可
-见 LICENSE。
+## License
+See LICENSE.

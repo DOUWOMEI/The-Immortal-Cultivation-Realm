@@ -1,58 +1,57 @@
-# 仙途 · 团队组建计划（Staffing Plan）
+# The Immortal Cultivation Realm — Staffing Plan
 
-本文件把 `docs/TEAM.md` 的岗位编制落到人员、阶段与交接上。人数为估算，按阶段递增，
-实际招募以预算与可用人才为准。
+This document turns the role structure in `docs/TEAM.md` into people, phases, and handoffs. Headcounts are estimates that grow by phase. Actual hiring depends on budget and available talent.
 
-## 一、组建原则
-1. **先小后大**：每个阶段只招当前里程碑需要的岗位，避免空转。
-2. **一人一主责**：每个岗位有且只有一名负责人，负责人对本领域验收签字。
-3. **铁律优先**：无穿模、可见即碰撞、简体中文文本、素材中文归档与来源记录，对所有岗位生效，招聘时必须说明。
-4. **数据驱动**：数值、境界、剧情以 `docs/ARCHIVE_UE5.md` 为唯一设计依据，改动需记录。
+## 1. Principles
+1. **Small first:** each phase hires only for the current milestone to avoid idle capacity.
+2. **One owner per role:** each role has exactly one lead who signs off on their domain.
+3. **Iron rules apply everywhere:** no clipping, collision on every visible object, Simplified Chinese player text, and documented asset sources. Every hire is briefed on these.
+4. **Data-driven:** numbers, realms, and story come from `docs/ARCHIVE_UE5.md`, the single design reference. Changes are recorded.
 
-## 二、分阶段人员规模（估算）
+## 2. Headcount by Phase (estimates)
 
-| 阶段 | 对应路线图 | 核心人数 | 重点岗位 |
+| Phase | Roadmap Stage | Core Headcount | Key Roles |
 |---|---|---|---|
-| 0. 原型（当前） | 浏览器可玩原型 | 1–3 | 设计 + 前端程序 |
-| 1. MVP（UE5） | L_Main + 新手村 + 练武场 | 8–12 | 程序 ×3、设计 ×2、美术 ×2、QA ×1、制作人 ×1 |
-| 2. 核心循环 | 洞府、坊市、炼丹、存档 | 15–22 | 增加系统程序、UI、关卡、音频 |
-| 3. 成长爆发 | 突破与渡劫演出 | 22–30 | 增加技术美术、特效、动画、配音统筹 |
-| 4. 内容扩展 | 秘境、大比、大地图 | 35–60+ | 增加场景美术、内容设计、本地化、外包 |
+| 0. Prototype (current) | Browser playable prototype | 1–3 | Design + front-end engineering |
+| 1. MVP (UE5) | L_Main + starter village + training ground | 8–12 | 3 programmers, 2 designers, 2 artists, 1 QA, 1 producer |
+| 2. Core loop | Cave, market, alchemy, saves | 15–22 | Add systems programming, UI, level design, audio |
+| 3. Payoff | Breakthrough and tribulation presentation | 22–30 | Add technical art, VFX, animation, voice coordination |
+| 4. Content expansion | Secret realms, tournament, large map | 35–60+ | Add environment art, content design, localization, outsourcing |
 
-3A 级质量通常需要阶段 4 的规模。阶段 1 之前不应大规模招募。
+Triple-A quality typically requires the Phase 4 scale. Do not hire at scale before Phase 1.
 
-## 三、岗位清单与招募优先级
+## 3. Roles and Hiring Priority
 
-| 优先级 | 岗位 | 最早阶段 | 招募方式建议 | 首个交付物 |
+| Priority | Role | Earliest Phase | Hiring Route | First Deliverable |
 |---|---|---|---|---|
-| P0 | 制作人（Producer） | 1 | 全职 | 里程碑计划、风险登记 |
-| P0 | 首席程序（Engine/Gameplay Lead） | 1 | 全职 | 项目骨架、事件总线（Event.* 149 通道） |
-| P0 | 系统设计师（Systems Designer） | 1 | 全职 | 境界/灵根/金手指数值表 |
-| P0 | 关卡设计师（Level Designer） | 1 | 全职 | L_NewbieVillage 灰盒 |
-| P0 | 美术总监（Art Director） | 1 | 全职或顾问 | 色板、品质色、UI 风格指南 |
-| P1 | 战斗程序（Combat Programmer） | 1 | 全职 | 五行克制、技能、怪物 AI |
-| P1 | UI 程序 / UI 美术 | 1–2 | 全职 | HUD、面板、Common UI 框架 |
-| P1 | 角色/场景美术（3D） | 1–2 | 全职或外包 | 主角、NPC、新手村资产 |
-| P1 | QA 工程师 | 1 | 全职 | 回归清单、存档兼容测试 |
-| P2 | 技术美术（Tech Art） | 2 | 全职 | Lumen/Nanite 规范、材质库 |
-| P2 | 动画师 | 2 | 全职或外包 | 战斗与突破动作 |
-| P2 | 音频设计 / 作曲 | 2–3 | 外包为主 | 音效包、主题曲、场景配乐 |
-| P2 | 特效美术（VFX） | 3 | 全职 | 雷劫、突破、技能特效（Niagara） |
-| P3 | 配音统筹（中文） | 3–4 | 外包 | 角色配音脚本与录制 |
-| P3 | 本地化统筹 | 4 | 全职 | ST_XiuXian 字符串表维护 |
-| P3 | 资产管线工程师 | 2–4 | 全职 | 中文命名规范、来源说明、CREDITS |
-| P3 | 剧情/任务策划 | 2–4 | 全职 | 七幕主线、宗门任务、NPC 对话 |
+| P0 | Producer | 1 | Full-time | Milestone plan, risk register |
+| P0 | Engine / Gameplay Lead | 1 | Full-time | Project skeleton, event bus (149 Event.* channels) |
+| P0 | Systems Designer | 1 | Full-time | Realm, root, and golden finger balance tables |
+| P0 | Level Designer | 1 | Full-time | Greybox of L_NewbieVillage |
+| P0 | Art Director | 1 | Full-time or consultant | Palette, quality colors, UI style guide |
+| P1 | Combat Programmer | 1 | Full-time | Five-element interactions, skills, monster AI |
+| P1 | UI Programmer / UI Artist | 1–2 | Full-time | HUD, panels, Common UI framework |
+| P1 | Character / Environment Artist (3D) | 1–2 | Full-time or outsourced | Protagonist, NPCs, starter village assets |
+| P1 | QA Engineer | 1 | Full-time | Regression checklist, save compatibility tests |
+| P2 | Technical Artist | 2 | Full-time | Lumen / Nanite standards, material library |
+| P2 | Animator | 2 | Full-time or outsourced | Combat and breakthrough animations |
+| P2 | Audio Designer / Composer | 2–3 | Mostly outsourced | SFX pack, theme song, scene music |
+| P2 | VFX Artist | 3 | Full-time | Tribulation, breakthrough, skill effects (Niagara) |
+| P3 | Voice Coordinator (Chinese) | 3–4 | Outsourced | Voice scripts and recording |
+| P3 | Localization Coordinator | 4 | Full-time | Maintenance of the ST_XiuXian string table |
+| P3 | Asset Pipeline Engineer | 2–4 | Full-time | Chinese naming standard, source notes, credits |
+| P3 | Narrative / Quest Designer | 2–4 | Full-time | Seven-act main quest, sect tasks, NPC dialogue |
 
-## 四、第一步行动（阶段 0 → 1）
-1. 确定预算与是否招募真人，或以多个 AI 代理按上表分工（每个代理只负责一个岗位，交付写入仓库）。
-2. 在 GitHub 为每个 P0 岗位建立 Issue，标注负责人与首个交付物。
-3. 批准阶段 1 的 MVP 范围：L_Main + 新手村 + 练武场，EXP 升级。
-4. 每个里程碑结束进行验收（QA 清单通过、铁律检查通过）后再进入下一阶段。
+## 4. Immediate Next Steps (Phase 0 → 1)
+1. Decide the budget and whether to hire people, or assign each role to a separate AI agent working on its own part of the repository. Each agent owns one role and writes deliverables to the repository.
+2. Open a GitHub issue for each P0 role, naming the owner and first deliverable.
+3. Approve Phase 1 MVP scope: L_Main + starter village + training ground, with experience-based leveling.
+4. Advance to the next phase only after the milestone passes QA and the iron-rules check.
 
-## 五、验收门槛（每个里程碑通用）
-- [ ] 无穿模：实体与墙、地面、其他实体无互相穿透。
-- [ ] 可见实体具有真实碰撞与物理材质（UE5 阶段）。
-- [ ] 玩家可见文本全部为简体中文，代码标识符为英文。
-- [ ] 外部素材已中文命名归档，并记录于 `来源说明.md` / `CREDITS.md`。
-- [ ] 数值与设计文档一致，改动有记录。
-- [ ] 存档可读写，旧存档可加载。
+## 5. Milestone Exit Criteria (applies to every milestone)
+- [ ] No clipping: entities do not pass through walls, floors, or other entities.
+- [ ] Every visible entity has real collision and a physical material (UE5 phase).
+- [ ] All player-visible text is Simplified Chinese; code identifiers are English.
+- [ ] External assets are renamed to Chinese, archived, and recorded in the source-notes file and `CREDITS.md`.
+- [ ] Numbers match the design document, and changes are recorded.
+- [ ] Saves can be read and written, and older saves still load.
