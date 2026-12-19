@@ -299,5 +299,18 @@ ok(true, 'root roll stays within 1–5 elements');
   ok(storms > 0 && rainy > 0 && snowy > 0, 'the year includes storms, rain and snow');
 }
 
+// ---- AI-generated raster icons: every referenced file exists and is logged ----
+{
+  const src = load('js/icons.js');
+  const m = src.match(/const ICON_RASTER = \{([\s\S]*?)\};/);
+  const entries = m ? [...m[1].matchAll(/(\w+):\s*'([^']+)'/g)].map(x => [x[1], x[2]]) : [];
+  ok(entries.length >= 6, 'ICON_RASTER lists the monster portraits');
+  const log = load('docs/AIGeneration/ASSET_LOG.md');
+  for (const [key, file] of entries) {
+    ok(fs.existsSync(path.join(root, file)), 'raster icon file exists: ' + file);
+    ok(log.includes(key), 'raster icon is logged: ' + key);
+  }
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
