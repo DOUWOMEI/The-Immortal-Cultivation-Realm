@@ -257,6 +257,10 @@ const ICON_RASTER = {
   armor_cloth: 'assets/art/icons/armor_cloth.png',
   armor_star: 'assets/art/icons/armor_star.png',
   wine: 'assets/art/icons/wine.png',
+  food: 'assets/art/icons/food.png',
+  beast_core: 'assets/art/icons/beast_core.png',
+  flame_seed: 'assets/art/icons/flame_seed.png',
+  skill_burst: 'assets/art/icons/skill_burst.png',
   talisman: 'assets/art/icons/talisman.png',
 };
 /* Inline SVG markup for HTML panels (tinted by `color`). */
