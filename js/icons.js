@@ -221,6 +221,12 @@ const ICON_RASTER = {
   pill_exp: 'assets/art/icons/pill_exp.png',
   sword_iron: 'assets/art/icons/sword_iron.png',
   armor_iron: 'assets/art/icons/armor_iron.png',
+  skill_fireball: 'assets/art/icons/skill_fireball.png',
+  skill_sword: 'assets/art/icons/skill_sword.png',
+  skill_thunder: 'assets/art/icons/skill_thunder.png',
+  skill_heal: 'assets/art/icons/skill_heal.png',
+  skill_frost: 'assets/art/icons/skill_frost.png',
+  skill_dodge: 'assets/art/icons/skill_dodge.png',
   talisman: 'assets/art/icons/talisman.png',
 };
 /* Inline SVG markup for HTML panels (tinted by `color`). */
