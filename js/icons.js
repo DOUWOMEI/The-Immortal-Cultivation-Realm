@@ -271,6 +271,12 @@ const ICON_RASTER = {
   prof_chef: 'assets/art/icons/prof_chef.png',
   gf_chaos_orb: 'assets/art/icons/gf_chaos_orb.png',
   gf_devour: 'assets/art/icons/gf_devour.png',
+  gf_thunder: 'assets/art/icons/gf_thunder.png',
+  gf_danfire: 'assets/art/icons/gf_danfire.png',
+  gf_swordbone: 'assets/art/icons/gf_swordbone.png',
+  gf_shadow: 'assets/art/icons/gf_shadow.png',
+  gf_spirit_eye: 'assets/art/icons/gf_spirit_eye.png',
+  gf_stone_body: 'assets/art/icons/gf_stone_body.png',
   talisman: 'assets/art/icons/talisman.png',
 };
 /* Inline SVG markup for HTML panels (tinted by `color`). */
