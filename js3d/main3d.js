@@ -1,10 +1,12 @@
+(function () {
+'use strict';
 /* ============================================================
    3D 版主程序：实时渲染、第三人称操作、战斗与任务
    依赖（经典脚本，全局可见）：js/data.js、js/engine.js
    渲染与场景构建见 js3d/scene3d.js
    ============================================================ */
-import * as THREE from 'three';
-import * as SC from './scene3d.js';
+const THREE = window.THREE;
+const SC = window.SC;
 
 /* ---------- 全局量（来自 data.js / engine.js） ---------- */
 // NPCS, MONSTERS, SCENES, QUESTS, REALMS, ORIGINS, GOLDEN_FINGERS, randomName, rollRoot,
@@ -717,3 +719,5 @@ window.__xiu3d = {
   enterScene, keys, cam, camera, interact, castFireball, startAttack, beginNewGame, AREAS,
   get area() { return currentArea; }, renderer,
 };
+
+})();

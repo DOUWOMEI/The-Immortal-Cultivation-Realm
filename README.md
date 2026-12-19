@@ -3,11 +3,9 @@
 A real-time 3D cultivation RPG built with Three.js. You start as a nameless village youth with a random origin, spiritual root, and golden finger, and rise through the training grounds toward the sect.
 
 ## Run
-The game uses ES modules, so it must be served over HTTP (opening the file directly will not work):
-```
-python3 -m http.server 8000
-```
-Then visit http://localhost:8000
+Download or clone the project, then double-click `index.html` to open it in a browser. No server or install is needed (Chrome, Edge, Firefox or Safari with WebGL 2).
+
+If you prefer a local server: `python3 -m http.server 8000`, then visit http://localhost:8000
 
 ## Tests
 Headless logic tests (formulas, scene reachability, quests, breakthroughs, sect tasks, saves, UE5 scaffold):
