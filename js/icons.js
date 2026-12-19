@@ -216,6 +216,12 @@ const ICON_RASTER = {
   mon_tiger: 'assets/art/icons/mon_tiger.png',
   mon_fox: 'assets/art/icons/mon_fox.png',
   mon_hare: 'assets/art/icons/mon_hare.png',
+  spirit_stone: 'assets/art/icons/spirit_stone.png',
+  herb_low: 'assets/art/icons/herb_low.png',
+  pill_exp: 'assets/art/icons/pill_exp.png',
+  sword_iron: 'assets/art/icons/sword_iron.png',
+  armor_iron: 'assets/art/icons/armor_iron.png',
+  talisman: 'assets/art/icons/talisman.png',
 };
 /* Inline SVG markup for HTML panels (tinted by `color`). */
 function iconSVG(key, color = '#e2e8f0', size = 24){
