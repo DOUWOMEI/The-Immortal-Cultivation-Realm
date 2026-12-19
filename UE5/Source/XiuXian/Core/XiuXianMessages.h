@@ -150,7 +150,7 @@ struct XIUXIAN_API FSectConqueredMessage
 {
     GENERATED_BODY()
     UPROPERTY(BlueprintReadOnly) FName SectId;
-    UPROPERTY(BlueprintReadOnly) FName Outcome;   // e.g. annihilation / absorption / partition / surrender
+    UPROPERTY(BlueprintReadOnly) FName Outcome;   // Extermination / Annexation / Partition / Surrender
 };
 
 /** Event.World.Massacre — a settlement massacre was applied (AXiuXianGameState::Massacre). */
@@ -159,7 +159,7 @@ struct XIUXIAN_API FSettlementEventMessage
 {
     GENERATED_BODY()
     UPROPERTY(BlueprintReadOnly) FName EventType;        // "massacre"
-    UPROPERTY(BlueprintReadOnly) FText DisplayName;      // Chinese settlement name (String Table)
+    UPROPERTY(BlueprintReadOnly) FText DisplayName;      // Settlement display name (String Table)
     UPROPERTY(BlueprintReadOnly) int64 Casualties = 0;   // dead this event
 };
 

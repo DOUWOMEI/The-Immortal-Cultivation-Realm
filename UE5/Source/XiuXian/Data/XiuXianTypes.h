@@ -9,7 +9,7 @@ struct XIUXIAN_API FTribulationData
 {
     GENERATED_BODY()
     UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 Difficulty = 1;      // intensity, carries into FGameplayEvent/Value
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) TArray<FName> Types;       // e.g. thunder / heart-demon / karmic-fire tribulation
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) TArray<FName> Types;       // Lightning Tribulation / Inner-Demon Tribulation / Karma-Fire Tribulation ...
     FTribulationData() = default;
     FTribulationData(int32 InDifficulty, const TArray<FName>& InTypes) : Difficulty(InDifficulty), Types(InTypes) {}
 };
@@ -46,7 +46,7 @@ struct XIUXIAN_API FFactionState
 {
     GENERATED_BODY()
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FName FactionId;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) FName FactionType;     // e.g. righteous / demonic / ghost / beast-kin
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) FName FactionType;     // Righteous / Heretic / Ghost Path / Demon Race ...
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float Alignment = 0.f; // -100 .. +100
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float Power = 50.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 MaxRealm = 3;    // major realm index cap
@@ -153,8 +153,8 @@ struct XIUXIAN_API FWorldState
     GENERATED_BODY()
     UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 GameYear = 1;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) TMap<FName, float> RegionQi;      // region id -> qi density
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) float PublicResentment = 0.f;     // public resentment
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Repression = 0.f;           // suppression value
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float PublicResentment = 0.f;     // Public Resentment
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Repression = 0.f;           // Repression
     UPROPERTY(EditAnywhere, BlueprintReadWrite) TMap<FName, float> Prices;        // item id -> price index
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float EvilDeeds = 0.f;
 
@@ -231,11 +231,11 @@ FORCEINLINE TValue LookupOr(const TMap<TKey, TValue>& Map, const TKey& Key, cons
 inline EXiuXianElement ElementFromName(const FName& Name)
 {
     static const TMap<FName, EXiuXianElement> Table = {
-        { TEXT("金"), EXiuXianElement::Metal },   { TEXT("木"), EXiuXianElement::Wood },
-        { TEXT("水"), EXiuXianElement::Water },   { TEXT("火"), EXiuXianElement::Fire },
-        { TEXT("土"), EXiuXianElement::Earth },   { TEXT("雷"), EXiuXianElement::Thunder },
-        { TEXT("冰"), EXiuXianElement::Ice },     { TEXT("风"), EXiuXianElement::Wind },
-        { TEXT("星"), EXiuXianElement::Star },    { TEXT("混沌"), EXiuXianElement::Chaos }
+        { TEXT("Metal"), EXiuXianElement::Metal },   { TEXT("Wood"), EXiuXianElement::Wood },
+        { TEXT("Water"), EXiuXianElement::Water },   { TEXT("Fire"), EXiuXianElement::Fire },
+        { TEXT("Earth"), EXiuXianElement::Earth },   { TEXT("Thunder"), EXiuXianElement::Thunder },
+        { TEXT("Ice"), EXiuXianElement::Ice },     { TEXT("Wind"), EXiuXianElement::Wind },
+        { TEXT("Star"), EXiuXianElement::Star },    { TEXT("Chaos"), EXiuXianElement::Chaos }
     };
     if (const EXiuXianElement* Found = Table.Find(Name)) { return *Found; }
     UE_LOG(LogXiuXian, Warning, TEXT("ElementFromName: unknown element '%s' → Metal"), *Name.ToString());

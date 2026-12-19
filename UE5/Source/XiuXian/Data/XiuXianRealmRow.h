@@ -9,7 +9,7 @@ struct XIUXIAN_API FRealmRow : public FTableRowBase
 {
     GENERATED_BODY()
 
-    UPROPERTY(EditAnywhere, BlueprintReadOnly) FText RealmName;          // Chinese (String Table)
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FText RealmName;          // Display name (String Table)
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FText StageName;          // Early/Mid/Late/Peak/Nine Layers
     UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 MajorIndex = 1;     // Major realm index 1-9
     UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 MinorIndex = 0;     // Minor stage index

@@ -8,7 +8,7 @@ USTRUCT(BlueprintType)
 struct XIUXIAN_API FTerritoryState
 {
     GENERATED_BODY()
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) FText DisplayName;     // Chinese (String Table, Iron Rule)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) FText DisplayName;     // Display name (String Table)
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FName Owner;           // owning faction
     UPROPERTY(EditAnywhere, BlueprintReadWrite) FName Type;            // spirit vein / mineral vein / city / Secret Realm...
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float Control = 50.f;  // control level 0-100

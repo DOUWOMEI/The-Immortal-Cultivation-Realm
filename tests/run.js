@@ -22,16 +22,17 @@ global.addEventListener = () => {};
 global.canvas = null;
 
 // Load data + engine in one scope so `let P` is shared.
-const code = load('js/data.js') + '\n' + load('js/icons.js') + '\n' + load('js/worldgen.js') + '\n' + load('js/cosmos.js') + '\n' + load('js/engine.js') + `
+const code = load('js/data.js') + '\n' + load('js/icons.js') + '\n' + load('js/worldscale.js') + '\n' + load('js/worldgen.js') + '\n' + load('js/sky.js') + '\n' + load('js/ecosystem.js') + '\n' + load('js/cosmos.js') + '\n' + load('js/engine.js') + `
 ;globalThis.__api = { REALMS, SCENES, QUESTS, NPCS, MONSTERS, SKILLS, ITEMS, ROOT_QUALITY, GOLDEN_FINGERS,
   combatPower, attrsFromCP, expNeed, wuxingMult, calcDamage, realmLabel, profLevel,
   newPlayer, recalcAttrs, gainExp, doBreakthrough, questProgress, addItem, removeItem,
   saveGame, loadGame, clearSave, setP: v => { P = v; }, getP: () => P, rollRoot,
   SECT_TASKS, acceptTask, claimTask, recordTaskKill, taskProgress, ICON_PATHS, PROFESSIONS,
   attemptBreakthrough, breakthroughChance, migrateSave, atMaxRealm, MAX_REALM,
-  wgBiome, wgWalkable, wgHash, WG_WATER, TILE_PX, cosSector, cosRingRealm, cosSpiritMult, cosSystemSpirit, cosTravelCost, GAL, HOME, OBSERVABLE, STAR_CLASSES, SCENES };`;
+  wgBiome, wgWalkable, wgHash, WG_WATER, TILE_PX, wgProvince, WG_MAINLAND, SCALE, SCALE_DERIVED, SKY, skyEffects, skyWeather, skyTemperature, skyWind, cosSector, cosRingRealm, cosSpiritMult, cosSystemSpirit, cosTravelCost, GAL, HOME, OBSERVABLE, STAR_CLASSES, SCENES };`;
 new Function(code)();
 const A = globalThis.__api;
+const SCALE = A.SCALE;
 
 let pass = 0, fail = 0;
 function ok(cond, name){ if(cond){ pass++; } else { fail++; console.log('FAIL:', name); } }
@@ -85,10 +86,10 @@ const used = new Set();
   (Array.isArray(list) ? list : Object.values(list)).forEach(x => used.add(x.icon));
 });
 used.delete(undefined);
-const missingIcons = [...used].filter(k => !A.ICON_PATHS[k]);
-ok(missingIcons.length === 0, 'all data icon keys exist (missing: ' + missingIcons.join(',') + ')');
-const iconsWithoutPath = Object.entries(A.ICON_PATHS).filter(([k,v]) => !v.length).map(([k]) => k);
-ok(iconsWithoutPath.length === 0, 'every icon has path data');
+const iconFiles = new Set(fs.readdirSync(path.join(root,'assets/art/icons')).map(f => f.replace(/\.png$/,'')));
+const missingIcons = [...used].filter(k => !iconFiles.has(k));
+ok(missingIcons.length === 0, 'all data icon keys have AI art files (missing: ' + missingIcons.join(',') + ')');
+ok(!/game-icons|CC BY/.test(fs.readFileSync(path.join(root,'js/icons.js'),'utf8')), 'no CC BY icon source remains in js/icons.js');
 ok(/\p{Extended_Pictographic}/u.test(fs.readFileSync(path.join(root,'js/data.js'),'utf8')) === false, 'no emoji left in data.js');
 
 // --- Damage: no attack collapses to 1 against a tough defender ---
@@ -158,21 +159,35 @@ ok(Array.isArray(migrated.unlocked) && typeof migrated.inventory === 'object', '
   eq(leaked, 0, 'every scene label uses Chinese descriptive text, not asset keys');
 }
 
-// --- Planet: endless, deterministic, mostly ocean but with real land ---
+// --- Planet: one bounded mainland in an endless Sea ---
 {
-  const counts = {}; let total = 0;
-  for(let ty=0; ty<600; ty+=3) for(let tx=0; tx<600; tx+=3){ const b=A.wgBiome(tx,ty); counts[b]=(counts[b]||0)+1; total++; }
-  const water = ((counts.deep||0)+(counts.ocean||0))/total;
-  ok(water > 0.5 && water < 0.65, 'oceans cover about half to two-thirds of the planet (got '+(water*100).toFixed(1)+'%)');
-  ['grassland','forest','mountain','ocean','deep','beach','wasteland','snow'].forEach(b => ok(counts[b] > 0, 'biome present: '+b));
-  eq(A.wgBiome(123,456), A.wgBiome(123,456), 'terrain is deterministic');
+  // The mainland area matches the scale target (measured by sampling the biome function).
+  const R = A.WG_MAINLAND.R, step = 6, half = Math.ceil(R * 1.3);
+  let land = 0, samples = 0;
+  for(let ty=-half; ty<=half; ty+=step) for(let tx=-half; tx<=half; tx+=step){ samples++; if(A.wgProvince(tx,ty)) land++; }
+  const landKm2 = land * (step*SCALE.TILE_M) * (step*SCALE.TILE_M) / 1e6;
+  ok(Math.abs(landKm2 / SCALE.MAINLAND_LAND_KM2 - 1) < 0.03, 'mainland area matches the scale target ('+landKm2.toFixed(1)+' km² vs '+SCALE.MAINLAND_LAND_KM2+')');
+  // Everything just outside the coast is water, all the way around.
+  let ringLand = 0, ringN = 0;
+  for(let a=0; a<360; a+=2){ const r = R*1.5; ringN++; const tx = Math.round(Math.cos(a*Math.PI/180)*r), ty = Math.round(Math.sin(a*Math.PI/180)*r); if(!['ocean','deep'].includes(A.wgBiome(tx,ty))) ringLand++; }
+  ok(ringLand === 0, 'the sea surrounds the mainland on every bearing');
+  // The sea extends beyond the mainland and does not end (checked far from the origin).
+  ok(A.wgBiome(4000, 4000) === 'deep' || A.wgBiome(4000, 4000) === 'ocean', 'the Endless Sea continues far from the mainland');
+  // Coast, shelf and deep water are ordered outward from the mainland.
+  ok(A.wgBiome(0,0) !== 'deep' && A.wgBiome(0,0) !== 'ocean', 'the mainland centre is land');
+  const landShare = (()=>{ let l=0,n=0; for(let ty=0; ty<600; ty+=3) for(let tx=0; tx<600; tx+=3){ n++; if(A.wgProvince(tx,ty)) l++; } return l/n; })();
+  ok(landShare > 0.5, 'the inner 6 km square is mostly mainland ('+(landShare*100).toFixed(0)+'%)');
+  // Six provinces, as in the archive's Mortal Realm table.
+  const seen = new Set();
+  for(let ty=-half; ty<=half; ty+=step) for(let tx=-half; tx<=half; tx+=step){ const p = A.wgProvince(tx,ty); if(p) seen.add(p); }
+  ok(seen.size === 6, 'the mainland has six provinces (got '+seen.size+')');
+  let landWalk = 0, sample = 0;
+  for(let ty=0; ty<300; ty+=5) for(let tx=0; tx<300; tx+=5){ sample++; if(A.wgWalkable(tx*A.TILE_PX+1, ty*A.TILE_PX+1)) landWalk++; }
+  ok(landWalk/sample > 0.2, 'a substantial share of the mainland core is walkable land');
   const far = A.wgBiome(5000000, -7000000);
   ok(typeof far === 'string' && far.length > 0, 'terrain is defined far from the origin (endless)');
   ok(A.wgWalkable(0,0) === A.wgWalkable(0,0), 'walkability is stable');
-  let landWalk = 0, sample = 0;
-  for(let ty=0; ty<300; ty+=5) for(let tx=0; tx<300; tx+=5){ sample++; if(A.wgWalkable(tx*A.TILE_PX+1, ty*A.TILE_PX+1)) landWalk++; }
-  ok(landWalk/sample > 0.2, 'a substantial share of the planet is walkable land');
-  ok(!A.wgWalkable(...(()=>{ for(let ty=0;ty<300;ty++) for(let tx=0;tx<300;tx++) if(A.wgBiome(tx,ty)==='deep') return [tx*A.TILE_PX+1, ty*A.TILE_PX+1]; return [0,0]; })()), 'deep water is never walkable');
+  ok(!A.wgWalkable(...(()=>{ for(let tx=0;tx<4000;tx++) if(A.wgBiome(tx,0)==='deep') return [tx*A.TILE_PX+1, 1]; return [-1,-1]; })()), 'deep water is never walkable');
 }
 
 // --- Universe: deterministic systems, rings, spirit bonuses, real scale figures ---
@@ -261,6 +276,40 @@ ok(true, 'root roll stays within 1–5 elements');
     .map(f => path.relative(src, f));
   eq(han.filter(f => !/XiuXianTypes\.h$/.test(f)), [], 'no Chinese text in scaffold code except game data (element names in XiuXianTypes.h)');
   ok(!fs.existsSync(path.join(ue, '.git')), 'no nested git repository inside UE5/');
+}
+
+// ---- Weather effects on beings and the player (sky.js skyEffects) ----
+{
+  // Scan one simulated year (sampled every 2 in-game hours) for the invariants.
+  const SKY = A.SKY, DAY = SKY.DAY_SEC, STEP = DAY / 12;
+  let bad = [], minBeast = 9, maxBeast = 0, minPlayer = 9, maxPlayer = 0, coldSeen = false, storms = 0, rainy = 0, snowy = 0;
+  for (let t = 0; t < DAY * SKY.DAYS_PER_YEAR; t += STEP) {
+    const fx = A.skyEffects(t, 'grassland');
+    if (!(fx.beast > 0 && fx.beast <= 1)) bad.push('beast@' + t);
+    if (!(fx.player > 0 && fx.player <= 1)) bad.push('player@' + t);
+    minBeast = Math.min(minBeast, fx.beast); maxBeast = Math.max(maxBeast, fx.beast);
+    minPlayer = Math.min(minPlayer, fx.player); maxPlayer = Math.max(maxPlayer, fx.player);
+    if (fx.temp < 0) coldSeen = true;
+    if (fx.kind === 'storm') storms++;
+    if (fx.kind === 'rain') rainy++;
+    if (fx.kind === 'snow') snowy++;
+  }
+  ok(bad.length === 0, 'weather effects stay within bounds (' + bad.slice(0, 3).join(', ') + ')');
+  ok(coldSeen, 'the year includes sub-zero days');
+  ok(storms > 0 && rainy > 0 && snowy > 0, 'the year includes storms, rain and snow');
+}
+
+// ---- AI-generated raster icons: every referenced file exists and is logged ----
+{
+  const src = load('js/icons.js');
+  const m = src.match(/const ICON_RASTER = \{([\s\S]*?)\};/);
+  const entries = m ? [...m[1].matchAll(/(\w+):\s*'([^']+)'/g)].map(x => [x[1], x[2]]) : [];
+  ok(entries.length >= 6, 'ICON_RASTER lists the monster portraits');
+  const log = load('docs/AIGeneration/ASSET_LOG.md');
+  for (const [key, file] of entries) {
+    ok(fs.existsSync(path.join(root, file)), 'raster icon file exists: ' + file);
+    ok(log.includes(key), 'raster icon is logged: ' + key);
+  }
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

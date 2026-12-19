@@ -13,7 +13,7 @@ const dom = new JSDOM(html, {
   runScripts: 'dangerously', pretendToBeVisual: true, url: 'http://localhost/',
   beforeParse(w) {
     w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, {
-      get: (t, k) => (k in t ? t[k] : (k === 'createImageData' ? (w2, h2) => ({ width: w2, height: h2, data: new Uint8ClampedArray(w2 * h2 * 4) }) : (typeof k === 'string' && /^(fillText|fillRect|beginPath|arc|fill|stroke|moveTo|lineTo|save|restore|translate|strokeRect|clearRect|putImageData|drawImage|closePath|rect|clip|quadraticCurveTo|bezierCurveTo|scale|rotate|setTransform|setLineDash)$/.test(k) ? () => {} : undefined))),
+      get: (t, k) => (k in t ? t[k] : (k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : k === 'createImageData' ? (w2, h2) => ({ width: w2, height: h2, data: new Uint8ClampedArray(w2 * h2 * 4) }) : (typeof k === 'string' && /^(fillText|fillRect|beginPath|arc|fill|stroke|moveTo|lineTo|save|restore|translate|strokeRect|clearRect|putImageData|drawImage|closePath|rect|clip|quadraticCurveTo|bezierCurveTo|scale|rotate|setTransform|setLineDash)$/.test(k) ? () => {} : undefined))),
       set: (t, k, v) => { t[k] = v; return true; }
     });
 
@@ -49,8 +49,8 @@ setTimeout(() => {
     closePanel(); buildScene('training'); keys['d']=true; for(let i=0;i<60;i++){ update(0.05); draw(); } keys['d']=false;
     for(let i=0;i<60;i++){ tryAttack(); update(0.05); draw(); }
     out.kills = P.kills; out.exp = P.exp;
-    togglePanel('inventory'); out.invIcons = document.querySelectorAll('#panel-body svg.ico').length; closePanel();
-    out.skillIcons = document.querySelectorAll('#skillbar svg.ico').length;
+    togglePanel('inventory'); out.invIcons = document.querySelectorAll('#panel-body .ico').length; closePanel();
+    out.skillIcons = document.querySelectorAll('#skillbar .ico').length;
     showEnding(); out.endingShown = document.getElementById('ending').style.display; closeEnding();
     // planet: walk, stream chunks, flight gating, orbit, star map, travel
     buildScene('planet'); out.planetScene = sceneId;

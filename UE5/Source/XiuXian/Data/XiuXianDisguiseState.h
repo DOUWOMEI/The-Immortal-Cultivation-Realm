@@ -7,7 +7,7 @@ USTRUCT(BlueprintType)
 struct XIUXIAN_API FDisguiseState
 {
     GENERATED_BODY()
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) FText IdentityName;       // Chinese (String Table, iron rule)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) FText IdentityName;       // Display name (String Table)
     UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 Grade = 0;          // 0 Mortal 1 Spirit 2 Treasure 3 King 4 Emperor 5 Saint 6 Immortal 7 Divine
     UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 HidesMinor = 0;     // minor stages that can be hidden downward
     UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 FakesMinor = 0;     // minor stages that can be forged upward

@@ -11,8 +11,8 @@ USTRUCT(BlueprintType)
 struct XIUXIAN_API FXiuXianKarmaState
 {
     GENERATED_BODY()
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Virtue = 0.f;   // merit
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Sin = 0.f;      // sin
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Virtue = 0.f;   // Virtue
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Sin = 0.f;      // Sin
 };
 
 /** One item stack in the storage bag. */
@@ -44,7 +44,7 @@ struct XIUXIAN_API FPlayerSaveData
     UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 Exp = 0;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 ExpRequired = 100;  // recomputed by RefreshDerived()
     UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 Realm = 0;          // flat realm index = MajorIndex*4 + MinorIndex
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Power = 10.f;       // combat power
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Power = 10.f;       // Combat Power
     UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 Gold = 0;           // spirit stones
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float Alignment = 0.f;    // -100 demonic .. +100 righteous
 

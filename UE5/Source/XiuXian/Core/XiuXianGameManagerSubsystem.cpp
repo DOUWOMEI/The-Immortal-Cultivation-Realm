@@ -135,7 +135,7 @@ void UXiuXianGameManagerSubsystem::FinishTransition(bool bSuccess)
         if (AXiuXianPlayerController* PC = Cast<AXiuXianPlayerController>(World->GetFirstPlayerController()))
         {
             if (bSuccess) { PC->PopInputMode(); }
-            else          { PC->PlayFadeIn(0.2f); PC->PopInputMode(); /* + WBP_HUD toast: cannot enter this area */ }
+            else          { PC->PlayFadeIn(0.2f); PC->PopInputMode(); /* + WBP_HUD toast"Cannot enter this area" */ }
         }
     }
     bIsTransitioning = false;

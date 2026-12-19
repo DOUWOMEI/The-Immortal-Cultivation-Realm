@@ -6,26 +6,6 @@
 
 const $ = id => document.getElementById(id);
 
-/* ---------- 音效（WebAudio 程序化合成，无外部素材） ---------- */
-let AC = null;
-function sfx(kind){
-  try{
-    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
-    const t = AC.currentTime;
-    const map = {
-      swing:[520,0.06,'triangle'], hit:[260,0.08,'square'], skill:[780,0.18,'sawtooth'],
-      kill:[140,0.25,'square'], dash:[900,0.08,'sine'], pickup:[1100,0.1,'sine'],
-      craft:[660,0.2,'triangle'], fail:[120,0.3,'sawtooth'], levelup:[1200,0.5,'sine'],
-    };
-    const [f,d,type] = map[kind]||[440,0.1,'sine'];
-    const o = AC.createOscillator(), g = AC.createGain();
-    o.type=type; o.frequency.setValueAtTime(f,t);
-    o.frequency.exponentialRampToValueAtTime(f*0.5,t+d);
-    g.gain.setValueAtTime(0.05,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
-    o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d);
-  }catch(e){}
-}
-
 /* ---------- 提示 ---------- */
 function toast(msg){
   const box = $('toasts');

@@ -5,18 +5,15 @@
 'use strict';
 
 const PLANET = { flying:false, chunks:new Map(), loadRadius:2, unloadRadius:4 };
-const BEAST_POOL = {
-  grassland:['wolf','boar'], beach:['wolf'], forest:['snake','fox'], wasteland:['tiger'],
-};
-
 /* Start or resume on the planet. Keeps the last position if we have one. */
 function enterPlanet(){
   const first = sceneId !== 'planet';
   sceneId = 'planet'; duelOpp = null;
   if(first){
     const saved = P.flags.planetPos;
-    if(saved){ player.x = saved[0]; player.y = saved[1]; }
-    else { const s = planetFindLand(60, 60); player.x = s[0]; player.y = s[1]; }
+    // Saves from before the mainland existed may store a position now in the sea: re-anchor them.
+    if(saved && wgWalkable(saved[0], saved[1])){ player.x = saved[0]; player.y = saved[1]; }
+    else { const s = planetFindLand(0, 0); player.x = s[0]; player.y = s[1]; }
     cam.x = player.x - W/2; cam.y = player.y - H/2;
     PLANET.chunks.clear(); PLANET.flying = false;
     Bus.emit('Event.Scene.Changed', {scene:'planet'});
@@ -37,23 +34,13 @@ function planetFindLand(tx0, ty0){
   return [tx0*TILE_PX, ty0*TILE_PX];
 }
 
-/* Build a chunk's beasts. Deterministic from the chunk coordinates. */
+/* Build a chunk. Its wild beasts come from the chunk's ecological cell (js/ecosystem.js). */
 function planetSpawnChunk(cx, cy){
-  const c = { cx, cy, beasts:[] };
-  const n = Math.floor(wgHash(cx, cy, 901) * 3);
-  for(let i = 0; i < n; i++){
-    for(let t = 0; t < 8; t++){
-      const tx = cx*CHUNK_T + Math.floor(wgHash(cx, cy, 910 + i*7 + t) * CHUNK_T);
-      const ty = cy*CHUNK_T + Math.floor(wgHash(cx, cy, 920 + i*7 + t) * CHUNK_T);
-      const pool = BEAST_POOL[wgBiome(tx, ty)];
-      if(!pool) continue;
-      const id = pool[Math.floor(wgHash(tx, ty, 930) * pool.length)];
-      const def = MONSTERS.find(m => m.id === id);
-      c.beasts.push(makeMonster(def, tx*TILE_PX + TILE_PX/2, ty*TILE_PX + TILE_PX/2));
-      break;
-    }
-  }
-  // Rare dragon, only once the player is at 金丹 or above.
+  const c = { cx, cy, beasts: [], cell: null, ver: -1 };
+  c.cell = ecoCell(cx, cy, skyDayIndex(skyT()));
+  ecoSyncBeasts(c, c.cell);
+  c.ver = c.cell.version;
+  // Rare dragon: an apex creature outside the food chain, only once the player is at 金丹 or above.
   if(P.realm >= 2 && wgHash(cx, cy, 955) < 0.03){
     for(let t = 0; t < 12; t++){
       const tx = cx*CHUNK_T + Math.floor(wgHash(cx, cy, 960 + t) * CHUNK_T);
@@ -79,6 +66,13 @@ function planetPrepare(){
   for(const [k, c] of PLANET.chunks){
     if(Math.abs(c.cx - pcx) > PLANET.unloadRadius || Math.abs(c.cy - pcy) > PLANET.unloadRadius) PLANET.chunks.delete(k);
   }
+  // Advance each loaded cell to today (a no-op unless the day changed), then resync its beasts
+  // only when its population has changed.
+  const today = skyDayIndex(skyT());
+  PLANET.chunks.forEach(c => {
+    c.cell = ecoCell(c.cx, c.cy, today);
+    if(c.cell.version !== c.ver){ ecoSyncBeasts(c, c.cell); c.ver = c.cell.version; }
+  });
   const live = [];
   PLANET.chunks.forEach(c => {
     c.beasts = c.beasts.filter(b => !b.dead);
@@ -93,7 +87,9 @@ function planetStatusText(){
   const [tx, ty] = wgTileAt(player.x, player.y);
   const b = wgBiome(tx, ty);
   const km = v => (v * TILE_M / TILE_PX / 1000).toFixed(1);
-  return `${P.location && P.location.sysId==='HOME' ? '青云星' : '大地'} · ${WG_NAMES[b]} · 东 ${km(player.x)} km / 南 ${km(player.y)} km · ${PLANET.flying ? '御剑飞行' : '步行'}`;
+  const prov = wgProvince(tx, ty);
+  const where = prov ? WG_PROVINCE_NAMES[prov] : '无尽之海';
+  return `${P.location && P.location.sysId==='HOME' ? '青云星' : '大地'} · ${where} · ${WG_NAMES[b]} · ${skyStatusText()} · 东 ${km(player.x)} km / 南 ${km(player.y)} km · ${PLANET.flying ? '御剑飞行' : '步行'}`;
 }
 
 function planetToggleFlight(){

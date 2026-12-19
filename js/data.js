@@ -157,6 +157,7 @@ const SECT_TASKS = [
 
 /* ---------- 怪物 ---------- */
 const MONSTERS = [
+  { id:'hare',   name:'灵兔',   icon:'mon_hare', realm:0, stage:0, hp:0.35, atk:0.25, exp:8,   stones:[1,4],   drops:[['herb_low',0.6]], el:'木', spd:1.3 },
   { id:'wolf',   name:'青狼',   icon:'mon_wolf', realm:0, stage:2, hp:1.0, atk:0.9, exp:25,  stones:[5,15],  drops:[['herb_low',0.5],['beast_core',0.08]], el:'木', spd:1.15 },
   { id:'boar',   name:'铁鬃猪', icon:'mon_boar', realm:0, stage:4, hp:1.4, atk:0.8, exp:35,  stones:[8,20],  drops:[['herb_low',0.4],['ore_low',0.3]], el:'土', spd:0.9 },
   { id:'snake',  name:'青鳞蟒', icon:'mon_snake', realm:0, stage:7, hp:1.1, atk:1.1, exp:60,  stones:[15,35], drops:[['herb_mid',0.3],['beast_core',0.15]], el:'水', spd:1.0 },
@@ -199,7 +200,7 @@ const QUESTS = [
 /* ---------- 场景（档案 Appendix E §E.5：10 场景） ---------- */
 const SCENES = {
   village:  { name:'新手村',   sub:'L_NewbieVillage',  w:1200, h:800,  bg:'#1a2e1a', floor:'#243d24', portals:[{to:'sect',x:1150,y:400,label:'前往青云宗'},{to:'planet',x:60,y:400,label:'前往大地'}], monsters:[], desc:'120m×120m · 出生地' },
-  planet:   { name:'大地',     sub:'P_Planet',         w:Infinity, h:Infinity, bg:'#0a1a2a', floor:'#0a1a2a', portals:[], monsters:[], desc:'无尽陆地与海洋 · 程序生成 · 1 格 = 10 米' },
+  planet:   { name:'大地',     sub:'P_Planet',         w:Infinity, h:Infinity, bg:'#0a1a2a', floor:'#0a1a2a', portals:[], monsters:[], desc:'大陆约 1000 平方公里 · 四面无尽之海 · 1 格 = 10 米' },
   sect:     { name:'青云宗',   sub:'L_SectGate',       w:1400, h:900,  bg:'#1a2332', floor:'#232f45', portals:[{to:'village',x:50,y:450,label:'返回新手村'},{to:'cave',x:700,y:60,label:'前往洞府'},{to:'training',x:1350,y:450,label:'前往练武场'},{to:'market',x:700,y:850,label:'前往坊市'},{to:'tournament',x:300,y:60,label:'前往演武场'}], monsters:[], desc:'140m×140m · 宗门' },
   cave:     { name:'洞府',     sub:'L_Cave',           w:800,  h:600,  bg:'#101820', floor:'#16202c', portals:[{to:'sect',x:750,y:300,label:'返回青云宗'},{to:'breakthrough',x:60,y:300,label:'前往渡劫台'}], monsters:[], desc:'36m×36m · 修炼静室 · 灵气浓郁' },
   training: { name:'练武场',   sub:'L_TrainingGround', w:1100, h:750,  bg:'#2e1a1a', floor:'#3d2424', portals:[{to:'sect',x:50,y:375,label:'返回青云宗'},{to:'secret',x:1050,y:80,label:'前往秘境'}], monsters:['wolf','boar','snake','tiger'], desc:'80m×80m · 妖兽横行' },
