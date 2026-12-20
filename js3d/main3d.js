@@ -170,8 +170,24 @@ function launchSpace() {
     toast('升空 · WASD 航行 · 空格 / Ctrl 升降 · Shift 加速 · X 制动 · T 曲速 · G 返回星球');
   });
 }
+function landOnMoon() {
+  if (SPACE.vel.length() > 80) { toast('速度过快，无法着陆（需低于 80 m/s，可按 X 制动）'); return; }
+  MOON.landDir = SPACE.pos.clone().sub(MOON.center).normalize();
+  fadeThen(() => { enterScene('moon'); toast('着陆云岚星 · 荒原 · 按 R 升空'); });
+}
+function liftoffFromMoon() {
+  fadeThen(() => {
+    const dir = (MOON.landDir || new THREE.Vector3(1, 0, 0)).clone();
+    setSpace();
+    SPACE.pos.copy(MOON.center).addScaledVector(dir, MOON.R + 800);
+    SPACE.vel.copy(dir).multiplyScalar(30);
+    SPACE.pitch = 0.25;
+    toast('离开云岚星 · 返回太空');
+  });
+}
 function returnFromSpace() {
   if (mode !== 'space' || trans) return;
+  if (MOON.group && SPACE.pos.distanceTo(MOON.center) - MOON.R < 5000) { landOnMoon(); return; }
   const d = SPACE.pos.distanceTo(PLANET.center) - PLANET.R;
   if (d > EARTH_ATMO) { toast('距离地表过远，需进入大气层（约 300 公里内）才能返回'); return; }
   fadeThen(() => { enterPlanet(); });
@@ -290,6 +306,7 @@ function descend() {
 }
 function ascend() {
   if (mode !== 'local' || trans || dialogOpen || panelOpen) return;
+  if (currentArea === 'moon') { liftoffFromMoon(); return; }
   if (currentArea !== 'village') { toast('请先返回新手村再升空'); return; }
   fadeThen(() => {
     setPlanet();
@@ -318,6 +335,20 @@ function updatePlanetCamera(dt) {
 
 /* ---------- 区域 ---------- */
 const AREAS = {
+  moon: {
+    name: '云岚星', sub: '荒原 · 尚在探索',
+    W: 120, H: 90, spawn: [0, 0],
+    colors: { grassA: 0x7d8790, grassB: 0x9aa3aa, road: 0x6d737a, plaza: 0x8c949c },
+    grass: 500,
+    build(w) {
+      const r = SC.rng(91);
+      for (let i = 0; i < 22; i++) {
+        const x = (r() - 0.5) * 112, z = (r() - 0.5) * 82;
+        if (Math.hypot(x, z) < 12) continue;
+        SC.addRock(w, x, z, 0.8 + r() * 1.6, i + 300);
+      }
+    },
+  },
   village: {
     name: '新手村', sub: '出生地 · 此处安全',
     W: 140, H: 100, spawn: [0, 14],
@@ -1278,7 +1309,10 @@ function updateHud(now) {
     $('hudScene').textContent = '太空航行 · 星际';
     $('hudQuest').textContent = SPACE.warp ? '曲速中' : '';
     $('skillbar').style.display = 'none';
-    $('prompt').textContent = `G 返回大地（近地 300 公里内）· T 曲速 · 当前速度 ${SPACE.vel.length().toFixed(0)} m/s`;
+    const nearMoon = MOON.group && SPACE.pos.distanceTo(MOON.center) - MOON.R < 5000;
+    $('prompt').textContent = nearMoon
+      ? `G 着陆云岚星（需低于 80 m/s）· 当前速度 ${SPACE.vel.length().toFixed(0)} m/s`
+      : `G 返回大地（近地 300 公里内）· T 曲速 · 当前速度 ${SPACE.vel.length().toFixed(0)} m/s`;
     $('prompt').style.display = 'block';
     return;
   }
