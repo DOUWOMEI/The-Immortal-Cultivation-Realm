@@ -665,6 +665,11 @@ function hurtPlayer(dmg, fromX, fromZ) {
   if (pl.iframes > 0) { floatText('闪', pl.x, 2.2, pl.z, '#c4f1ff'); return; }
   P.hp = Math.max(0, P.hp - dmg);
   pl.hurtT = 0.28;
+  {
+    // 受击方向：攻击来自哪一侧，就让那一侧的手臂与躯干先被推开
+    const f = fwd(), rx = f.z, rz = -f.x;
+    pl.hurtSide = (dx * rx + dz * rz) >= 0 ? 1 : -1;
+  }
   pl.action = null; pl.buffered = false;
   const dx = pl.x - fromX, dz = pl.z - fromZ, d = Math.hypot(dx, dz) || 1;
   pl.vx += (dx / d) * 3.5; pl.vz += (dz / d) * 3.5;
@@ -909,7 +914,10 @@ function targetPose(now) {
     const k = pl.dodge.t / pl.dodge.dur;
     Object.assign(p, { lean: 0.32 * (1 - k * 0.4), bob: -0.14, legR: -0.75, shinR: 1.0, legL: 0.5, shinL: 0.3, armR: [-0.6, 0, -0.3], foreR: -0.9, armL: [0.4, 0, 0.4] });
   } else if (pl.hurtT > 0) {
-    Object.assign(p, { head: -0.45, lean: -0.2, armR: [-0.4, 0, -0.4], foreR: -0.6 });
+    const hs = pl.hurtSide || 1, k = clamp(pl.hurtT / 0.28, 0, 1);
+    Object.assign(p, { head: -0.45, lean: -0.2, armR: [-0.4, 0, -0.4], foreR: -0.6, armL: [-0.4, 0, 0.4], foreL: -0.6, sideZ: hs * 0.22 * k });
+    if (hs > 0) Object.assign(p, { armL: [-0.9, 0, 0.5], foreL: -0.4 });
+    else Object.assign(p, { armR: [-0.9, 0, -0.5], foreR: -0.4 });
   } else if (pl.action) {
     const a = pl.action;
     Object.assign(p, sampleKeys(a.keys || COMBOS[a.idx].keys, clamp(a.t / a.dur, 0, 1)));
