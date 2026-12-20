@@ -336,16 +336,31 @@ function updatePlanetCamera(dt) {
 /* ---------- 区域 ---------- */
 // 云岚星地表：陨石坑（碗状坑底 + 环形坑壁）叠加缓坡起伏，单位米
 function makeMoonHeight() {
+  // 云岚星：陨石坑（网格索引加速）+ 起伏 + 球面下垂（真实半径 MOON.R，凸起星球表面）
   const r = SC.rng(2026);
-  const craters = [];
-  for (let i = 0; i < 260; i++) craters.push({ x: (r() - 0.5) * 590, z: (r() - 0.5) * 590, R: 3 + r() * 12, depth: 0.6 + r() * 1.8 });
+  const CELL = 25, N = 18000;
+  const grid = new Map();
+  for (let i = 0; i < N; i++) {
+    const c = { x: (r() - 0.5) * 5000, z: (r() - 0.5) * 5000, R: 3 + r() * 12, depth: 0.6 + r() * 1.8 };
+    const reach = c.R * 1.25;
+    for (let gx = Math.floor((c.x - reach) / CELL); gx <= Math.floor((c.x + reach) / CELL); gx++) {
+      for (let gz = Math.floor((c.z - reach) / CELL); gz <= Math.floor((c.z + reach) / CELL); gz++) {
+        const k = gx + ',' + gz;
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k).push(c);
+      }
+    }
+  }
   return (x, z) => {
     let h = 0.5 * Math.sin(0.09 * x + 1.3) * Math.cos(0.07 * z) + 0.3 * Math.sin(0.21 * x - 0.17 * z) + 0.2 * Math.sin(0.45 * z + 0.7 * x);
-    for (const c of craters) {
+    const list = grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL));
+    if (list) for (const c of list) {
       const d = Math.hypot(x - c.x, z - c.z) / c.R;
       if (d < 1) h -= c.depth * (1 - d * d);
       else if (d < 1.25) h += c.depth * 0.22 * (1 - (d - 1) / 0.25);
     }
+    // 球面下垂：离出发点越远，地面按 x²+z² / 2R 下降（凸面星球）
+    h -= (x * x + z * z) / (2 * MOON.R);
     return h;
   };
 }
@@ -381,14 +396,14 @@ const AREAS = {
   moon: {
     name: '云岚星', sub: '荒原 · 陨石坑地带',
     chunked: true,
-    W: 600, H: 600, spawn: [0, 0],
+    W: 5000, H: 5000, spawn: [0, 0],
     colors: { grassA: 0x7d8790, grassB: 0x9aa3aa, road: 0x6d737a, plaza: 0x8c949c },
     grass: 0,
     height: makeMoonHeight(),
     build(w) {
       const r = SC.rng(91);
-      for (let i = 0; i < 120; i++) {
-        const x = (r() - 0.5) * 590, z = (r() - 0.5) * 590;
+      for (let i = 0; i < 500; i++) {
+        const x = (r() - 0.5) * 4990, z = (r() - 0.5) * 4990;
         if (Math.hypot(x, z) < 12) continue;
         SC.addRock(w, x, z, 0.8 + r() * 1.6, i + 300);
       }
