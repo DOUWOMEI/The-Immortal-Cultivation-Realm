@@ -27,7 +27,9 @@ Update it when a phase is finished and tested. Do not mark a feature done withou
 | Earthquakes in game | Built, browser-verified | 云岚星 has a fault. A quake fires about every 3 game minutes, shakes the camera, and shows its magnitude. Epicentre is fixed at 3 km east |
 | Tsunami model | Built, unit-tested | Triggered by undersea Mw ≥ 7. Speed √(gh), 1/√r decay, Green's law shoaling. Simplification: initial wave is half the sea-floor slip |
 | Tsunami in game | Not built | The game has no ocean area yet |
-| NPC decisions | Not built | Village NPCs are static dialog figures. Monsters use a simple windup-and-strike state machine. Phase 4 |
+| Monster decisions (utility AI) | Built, partly browser-verified | `js3d/npc.js`. Flee when hurt, return to territory, hunt when hungry, rest, wander. Flee verified in browser |
+| Villager routine | Built, partly browser-verified | Day: walk to work. Night: sleep at home or walk home. Flee from nearby monsters. Day-to-work verified; the walk home was only unit-tested |
+| NPC dialog | Unchanged | Dialog choices are as before |
 | UI layout review | Not reviewed | Needs a real browser check; headless screenshots cannot show Chinese text |
 
 ## Phases, in order

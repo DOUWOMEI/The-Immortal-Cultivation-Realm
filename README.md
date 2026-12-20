@@ -62,7 +62,9 @@ node tests/run.js
 - **Weather (in game):** a dust haze appears in sandstorms, verified in a browser. Rain particles and thunder flashes are wired but not yet checked visually.
 - **Earthquakes:** 云岚星 has a fault. Stress builds until it ruptures, and the magnitude comes from the stress drop and fault area. A quake shakes the camera and shows its magnitude. Verified in a browser.
 - **Tsunamis:** the model is in `js3d/geo.js` and tested. The game has no ocean area yet, so tsunamis don't occur in play.
-- **Not yet built:** NPC decisions, and a UI review (see `docs/ROADMAP.md`). Smoothness on real hardware still needs a browser check.
+- **Monster decisions:** each monster scores flee, return, hunt, rest, and wander from its health, energy, and distances. A badly hurt monster flees, and a hungry one hunts prey in reach.
+- **Villager routine:** by day, villagers walk to their workplace. At night they sleep at home, or walk home if they are out. They flee nearby monsters.
+- **Not yet built:** a full UI review (see `docs/ROADMAP.md`). Smoothness on real hardware still needs a browser check.
 - **Quests:** the first quest (defeat wolves) is tracked on the HUD.
 - **Dialogue:** the village chief and the training-ground portal are wired up; other NPCs and systems from the design archive are not yet ported to the 3D build.
 - **Saves:** stored in browser local storage.

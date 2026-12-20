@@ -539,8 +539,8 @@ const AREAS = {
         SC.addRock(w, x, z, 0.7 + r() * 1.2, i);
       }
       [
-        { x: 3, z: -6, robe: 0x8b5e3c }, { x: -3, z: 8, robe: 0x3c7a5e }, { x: 12, z: 3, robe: 0x7a3c5e },
-      ].forEach(v => spawnNpcFigure(v.x, v.z, { robe: v.robe, name: '村民', interactive: false }));
+        { x: 3, z: -6, robe: 0x8b5e3c, work: { x: 9, z: -6 } }, { x: -3, z: 8, robe: 0x3c7a5e, work: { x: -9, z: 8 } }, { x: 12, z: 3, robe: 0x7a3c5e, work: { x: 12, z: 9 } },
+      ].forEach(v => spawnVillager(v.x, v.z, v.robe, '村民', v.work));
       const chief = NPCS.find(n => n.id === 'village_chief');
       if (chief) spawnNpcFigure(-7, 5, { robe: 0x2f6b3a, name: chief.name, def: chief });
       w.portals.push({ to: 'training', x: 52, z: 0, label: '前往练武场', obj: SC.addPortal(w, 52, 0, 0xc084fc) });
@@ -598,8 +598,52 @@ function spawnNpcFigure(x, z, o) {
   return fig;
 }
 
+/* ---------- 村民作息（js3d/npc.js 效用决策）：白天去工作地，夜里回家睡觉，遇妖兽则躲避 ---------- */
+let villagers = [];
+function spawnVillager(x, z, robe, name, work) {
+  const fig = SC.makeSpriteHero();
+  fig.body.material = fig.body.material.clone();
+  fig.body.material.color.set(robe);
+  fig.group.position.set(x, SC.groundHeight(x, z), z);
+  worldRoot.add(fig.group);
+  const label = SC.makeLabel(name, { color: '#ffe9a8', size: 2.4 });
+  label.position.set(x, 2.5, z);
+  worldRoot.add(label);
+  const col = { x, z, r: 0.5, h: 0, rect: null };   // 碰撞体随村民移动
+  W3.colliders.push(col);
+  villagers.push({ home: { x, z }, work, x, z, group: fig.group, label, col, action: 'idle' });
+}
+function updateVillagers(dt) {
+  const sunElev = Math.sin(timeOfDay * Math.PI * 2 - Math.PI / 2);
+  for (const v of villagers) {
+    let predator = null, pd = Infinity;
+    for (const m of mons) {
+      if (m.dead) continue;
+      const dd = Math.hypot(m.x - v.x, m.z - v.z);
+      if (dd < pd) { pd = dd; predator = m; }
+    }
+    const act = NPCAI.chooseVillagerAction({
+      sunElev,
+      atHome: Math.hypot(v.x - v.home.x, v.z - v.home.z) < 0.8,
+      atWork: Math.hypot(v.x - v.work.x, v.z - v.work.z) < 0.8,
+      predatorNear: !!predator && pd < 6,
+    });
+    v.action = act;
+    let tx = v.x, tz = v.z, sp = 0;
+    if (act === 'walk_home') { tx = v.home.x; tz = v.home.z; sp = 1.4; }
+    else if (act === 'walk_work') { tx = v.work.x; tz = v.work.z; sp = 1.4; }
+    else if (act === 'flee' && predator) { tx = v.x + (v.x - predator.x); tz = v.z + (v.z - predator.z); sp = 3; }
+    const dx = tx - v.x, dz = tz - v.z, L = Math.hypot(dx, dz);
+    if (L > 0.05 && sp > 0) { const st = Math.min(L, sp * dt); v.x += (dx / L) * st; v.z += (dz / L) * st; }
+    v.group.position.set(v.x, SC.groundHeight(v.x, v.z), v.z);
+    v.label.position.set(v.x, 2.5, v.z);
+    v.col.x = v.x; v.col.z = v.z;
+  }
+}
+
 /* ---------- 场景切换 ---------- */
 function clearWorld() {
+  villagers = [];
   worldRoot.traverse(obj => { if (obj.geometry) obj.geometry.dispose(); });
   while (worldRoot.children.length) worldRoot.remove(worldRoot.children[0]);
   chunkMap = new Map();
@@ -773,7 +817,7 @@ function spawnMonster(def, x, z) {
   beast.group.add(tell);
   const m = {
     def, beast, root: beast.group, holder, bar, tell, x, z, sx: x, sz: z,
-    hp: maxHp, maxHp, radius: 0.9 * beast.scale, state: 'idle',
+    hp: maxHp, maxHp, radius: 0.9 * beast.scale, state: 'idle', energy: 1,
     wa: Math.random() * 6.28, wT: 2 + Math.random() * 3, timer: 0, cd: rand(0.5, 2),
     flash: 0, kbv: null, dead: false, respawn: 0, dying: 0, rot: 0, hitDone: false, lungeDir: { x: 0, z: 0 }, circleDir: 1, circleT: 0,
   };
@@ -781,7 +825,7 @@ function spawnMonster(def, x, z) {
   return m;
 }
 function reviveMonster(m) {
-  m.dead = false; m.dying = 0; m.hp = m.maxHp;
+  m.dead = false; m.dying = 0; m.hp = m.maxHp; m.energy = 1;
   m.x = m.sx; m.z = m.sz; m.state = 'idle'; m.kbv = null; m.flash = 0;
   m.root.visible = true; m.bar.scale.x = 1.4;
 }
@@ -1145,13 +1189,22 @@ function updateMonsters(dt) {
     const R = 2.0 * m.beast.scale;
     let mx = 0, mz = 0, sp = 0;
     switch (m.state) {
-      case 'idle':
+      case 'idle': {
+        // 效用决策（js3d/npc.js）：逃跑 / 返回领地 / 捕猎 / 休息 / 游荡
         m.wT -= dt;
         if (m.wT <= 0) { m.wa = rand(0, Math.PI * 2); m.wT = 2 + rand(0, 3); }
+        const homeD = Math.hypot(m.x - m.sx, m.z - m.sz);
+        const act = NPCAI.chooseMonsterAction({ hpFrac: m.hp / m.maxHp, energy: m.energy, heroDist: d, aggro: AGGRO, distHome: homeD, territory: 6 });
         mx = Math.cos(m.wa); mz = Math.sin(m.wa); sp = 1.0;
-        if (Math.hypot(m.x - m.sx, m.z - m.sz) > 6) { mx = m.sx - m.x; mz = m.sz - m.z; sp = 2; }
-        if (d < AGGRO && !pl.down && pl.iframes <= 0) { m.state = 'alert'; m.timer = 0.45; }
+        if (act === 'flee') { mx = -nx; mz = -nz; sp = 2.6; }
+        else if (act === 'return' || homeD > 6) { mx = m.sx - m.x; mz = m.sz - m.z; sp = 2; }
+        else if (act === 'hunt') { mx = nx; mz = nz; sp = m.def.spd * 1.6; }
+        else if (act === 'rest') { mx = 0; mz = 0; sp = 0; }
+        if (act === 'rest') m.energy = Math.min(1, m.energy + dt * 0.05);
+        else m.energy = Math.max(0, m.energy - dt * 0.01);
+        if (act !== 'flee' && act !== 'rest' && d < AGGRO && !pl.down && pl.iframes <= 0) { m.state = 'alert'; m.timer = 0.45; }
         break;
+      }
       case 'alert':
         m.timer -= dt;
         if (m.timer <= 0) m.state = 'chase';
@@ -1819,7 +1872,7 @@ function frame(now) {
   if (started) {
     timeOfDay = (timeOfDay + raw / DAY_SECONDS) % 1;   // 全局时钟：本地太阳、云岚星自转、星球自转共用
     PLANET.setSpin(timeOfDay * Math.PI * 2);
-    if (mode === 'local' && !trans) { applySunForTime(); updateWeather(raw); if (currentArea === 'moon') updateQuakes(raw); }
+    if (mode === 'local' && !trans) { applySunForTime(); updateWeather(raw); if (currentArea === 'moon') updateQuakes(raw); updateVillagers(raw); }
     else { restoreBaseSun(); rainPts.visible = false; localFog.color.copy(FOG_BASE.color); localFog.near = FOG_BASE.near; localFog.far = FOG_BASE.far; }
     if (trans) stepTrans();
     else if (mode === 'planet') updatePlanetCamera(raw);
@@ -1848,6 +1901,7 @@ window.__xiu3d = {
   get P() { return P; }, get pl() { return pl; }, get mons() { return mons; },
   enterScene, keys, cam, camera, interact, hurtPlayer, damageMonster, groundAt: (x, z) => SC.groundHeight(x, z), castFireball, startAttack, dodge, toggleLock,
   jump, startMove, toggleProne, headShake, toggleFlight, startMantle, launchSpace, returnFromSpace, SPACE, MOON, PLANET, get colliders() { return W3.colliders; }, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
+  get villagers() { return villagers; },
   get weather() { return Object.assign({}, weatherState); },
   get quake() { return { t: quakeT, amp: quakeAmp, events: moonFault.events }; }, forceStress(v) { moonFault.stress = v; },
   get sunDir() { return SUN_DIR.clone(); }, get planetSpin() { return PLANET.spinAngle; },

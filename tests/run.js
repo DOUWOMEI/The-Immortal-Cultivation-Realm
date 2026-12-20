@@ -337,5 +337,22 @@ ok(true, 'root roll stays within 1–5 elements');
   ok(Math.abs(shore / deep - Math.pow(4000 / 10, 0.25)) < 1e-9, 'shoaling factor is (h_deep / h)^(1/4)');
 }
 
+// ---- NPC 决策（js3d/npc.js，效用函数） ----
+{
+  const AI = require(path.join(root, 'js3d/npc.js'));
+  const base = { hpFrac: 1, energy: 0.8, heroDist: 50, aggro: 10, distHome: 2, territory: 12 };
+  ok(AI.chooseMonsterAction(base) === 'wander', 'healthy and fed monster wanders');
+  ok(AI.chooseMonsterAction({ ...base, hpFrac: 0.1, heroDist: 4 }) === 'flee', 'badly hurt monster flees');
+  ok(AI.chooseMonsterAction({ ...base, energy: 0.1, heroDist: 15 }) === 'hunt', 'hungry monster hunts a hero within reach');
+  ok(AI.chooseMonsterAction({ ...base, energy: 0.1, heroDist: 40 }) === 'rest', 'hungry monster with no prey nearby rests');
+  ok(AI.chooseMonsterAction({ ...base, energy: 0.1, heroDist: 4 }) !== 'rest', 'monster does not rest next to a hero');
+  ok(AI.chooseMonsterAction({ ...base, distHome: 30 }) === 'return', 'monster far from its territory returns');
+  ok(AI.chooseVillagerAction({ sunElev: 0.6, atWork: false, atHome: false, predatorNear: false }) === 'walk_work', 'villager goes to work by day');
+  ok(AI.chooseVillagerAction({ sunElev: 0.6, atWork: true, atHome: false, predatorNear: false }) === 'work', 'villager works at the workplace by day');
+  ok(AI.chooseVillagerAction({ sunElev: -0.8, atWork: false, atHome: true, predatorNear: false }) === 'sleep', 'villager sleeps at home at night');
+  ok(AI.chooseVillagerAction({ sunElev: -0.8, atWork: true, atHome: false, predatorNear: false }) === 'walk_home', 'villager heads home at night');
+  ok(AI.chooseVillagerAction({ sunElev: 0.6, atWork: true, atHome: false, predatorNear: true }) === 'flee', 'villager flees a predator');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
