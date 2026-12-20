@@ -78,6 +78,10 @@ window.addEventListener('resize', () => {
 let mode = 'planet';                          // 'planet' | 'local'
 let planetYaw = 0, planetPitch = 1.1, planetDist = 2.2 * PLANET.R;
 let trans = null;                             // 镜头过渡 { t0, dur, step, done }
+// 太空航行状态：牛顿力学（无阻力），地球与云岚星各自提供引力，表面为硬碰撞
+const SPACE = { active: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, pitch: 0.25, dist: 42, warp: false };
+const MOON = { name: '云岚星', R: 2.5e6, dist: 3.0e7, g: 1.6, group: null, center: new THREE.Vector3(), announced: false };
+const THRUST = 60, V_MAX = 3000, WARP = 40, EARTH_ATMO = 3e5;
 const fadeEl = $('fade');
 function fadeThen(fn) {
   fadeEl.style.opacity = '1';
@@ -85,6 +89,9 @@ function fadeThen(fn) {
 }
 function setLocal() {
   mode = 'local';
+  SPACE.active = false;
+  if (MOON.group) MOON.group.visible = false;
+  if (pl) pl.root.visible = true;
   worldRoot.visible = true;
   PLANET.group.visible = false;
   sky.visible = true;
@@ -94,11 +101,174 @@ function setLocal() {
 }
 function setPlanet() {
   mode = 'planet';
+  SPACE.active = false;
+  if (pl) pl.root.visible = false;
   worldRoot.visible = false;
   PLANET.group.visible = true;
   sky.visible = false;
   scene.fog = null;
   camera.near = 1000; camera.far = 4e8; camera.updateProjectionMatrix();
+}
+function ensureMoon() {
+  if (MOON.group) return;
+  const geo = new THREE.SphereGeometry(MOON.R, 192, 128);   // 共享顶点，法线平滑
+  const pos = geo.attributes.position;
+  const col = new Float32Array(pos.count * 3);
+  const rnd = SC.rng(4242);
+  const craters = [];
+  for (let i = 0; i < 70; i++) {
+    const v = new THREE.Vector3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1).normalize();
+    craters.push({ v, r: 0.05 + rnd() * 0.22, depth: 0.02 + rnd() * 0.03 });
+  }
+  const v = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    n.copy(v).normalize();
+    let h = 0.012 * Math.sin(n.x * 3.1 + n.y * 1.7) * Math.cos(n.z * 2.3 - n.x * 0.9) + 0.006 * Math.sin(n.y * 9 + n.z * 5) + 0.003 * Math.sin(n.x * 23 + n.z * 17);
+    for (const c of craters) {
+      const d2 = n.distanceToSquared(c.v), rr = c.r * c.r * 4;
+      if (d2 < rr) { const t = d2 / rr; h -= c.depth * (1 - t) * (1 - t); }
+    }
+    v.copy(n).multiplyScalar(MOON.R * (1 + h));
+    pos.setXYZ(i, v.x, v.y, v.z);
+    const sh = clamp(0.5 + h * 8, 0.3, 0.9);
+    col[i * 3] = sh * 0.8; col[i * 3 + 1] = sh * 0.84; col[i * 3 + 2] = sh * 0.9;
+  }
+  geo.computeVertexNormals();
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 })));
+  MOON.group = g;
+  g.position.copy(PLANET.center).add(new THREE.Vector3(MOON.dist, 0, 0));
+  MOON.center = g.position;
+  g.visible = false;
+  scene.add(g);
+}
+function setSpace() {
+  mode = 'space';
+  SPACE.active = true;
+  worldRoot.visible = false;
+  PLANET.group.visible = true;
+  ensureMoon();
+  MOON.group.visible = true;
+  sky.visible = false;
+  scene.fog = null;
+  camera.near = 0.5; camera.far = 4e8; camera.updateProjectionMatrix();
+  $('skillbar').style.display = 'none';
+  if (pl) { scene.add(pl.root); pl.root.visible = true; pl.prone = false; pl.flying = false; pl.lock = null; }
+}
+function launchSpace() {
+  if (mode !== 'planet' || trans) return;
+  if (!pl) pl = createPlayerEntity();
+  fadeThen(() => {
+    setSpace();
+    const dir = orbitDir();
+    SPACE.pos.copy(PLANET.center).addScaledVector(dir, PLANET.landRadius + 2000);
+    SPACE.vel.set(0, 0, 0);
+    SPACE.yaw = planetYaw; SPACE.pitch = 0.25; SPACE.dist = 42; SPACE.warp = false;
+    MOON.announced = false;
+    toast('升空 · WASD 航行 · 空格 / Ctrl 升降 · Shift 加速 · X 制动 · T 曲速 · G 返回星球');
+  });
+}
+function landOnMoon() {
+  if (SPACE.vel.length() > 80) { toast('速度过快，无法着陆（需低于 80 m/s，可按 X 制动）'); return; }
+  MOON.landDir = SPACE.pos.clone().sub(MOON.center).normalize();
+  fadeThen(() => { enterScene('moon'); toast('着陆云岚星 · 荒原 · 按 R 升空'); });
+}
+function liftoffFromMoon() {
+  fadeThen(() => {
+    const dir = (MOON.landDir || new THREE.Vector3(1, 0, 0)).clone();
+    setSpace();
+    SPACE.pos.copy(MOON.center).addScaledVector(dir, MOON.R + 800);
+    SPACE.vel.copy(dir).multiplyScalar(30);
+    SPACE.pitch = 0.25;
+    toast('离开云岚星 · 返回太空');
+  });
+}
+function returnFromSpace() {
+  if (mode !== 'space' || trans) return;
+  if (MOON.group && SPACE.pos.distanceTo(MOON.center) - MOON.R < 5000) { landOnMoon(); return; }
+  const d = SPACE.pos.distanceTo(PLANET.center) - PLANET.R;
+  if (d > EARTH_ATMO) { toast('距离地表过远，需进入大气层（约 300 公里内）才能返回'); return; }
+  fadeThen(() => { enterPlanet(); });
+}
+function toggleWarp() {
+  if (mode !== 'space') return;
+  SPACE.warp = !SPACE.warp;
+  toast(SPACE.warp ? '曲速航行开启（40 倍）' : '曲速航行关闭');
+}
+function spaceViewDir() {
+  return new THREE.Vector3(Math.sin(SPACE.yaw) * Math.cos(SPACE.pitch), Math.sin(SPACE.pitch), Math.cos(SPACE.yaw) * Math.cos(SPACE.pitch));
+}
+const _g = new THREE.Vector3(), _d = new THREE.Vector3();
+function gravityAt(p, out) {
+  out.set(0, 0, 0);
+  const bodies = [[PLANET.center, PLANET.R, 9.81], [MOON.center, MOON.R, MOON.g]];
+  for (const [c, R, g0] of bodies) {
+    _d.copy(c).sub(p);
+    const r = _d.length();
+    if (r < 1) continue;
+    const GM = g0 * R * R;
+    out.addScaledVector(_d, GM / (r * r * r));
+  }
+  return out;
+}
+function collideBody(p, v, c, R) {
+  _d.copy(p).sub(c);
+  const r = _d.length(), minR = R + 30;
+  if (r >= minR) return;
+  _d.divideScalar(r || 1);
+  p.copy(c).addScaledVector(_d, minR);
+  const vn = v.dot(_d);
+  if (vn < 0) v.addScaledVector(_d, -vn);   // 去掉朝向星体的速度分量，不反弹
+}
+function updateSpace(dtRaw) {
+  if (!SPACE.active) return;
+  const ts = SPACE.warp ? WARP : 1;
+  const total = dtRaw * ts;
+  const steps = Math.max(1, Math.ceil(total / 0.05));
+  const h = total / steps;
+  const fwd = spaceViewDir().negate();
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+  const up = SPACE.pos.clone().sub(PLANET.center).normalize();
+  const boost = keys['shift'] ? 4 : 1;
+  const a = new THREE.Vector3();
+  if (keys['w']) a.addScaledVector(fwd, 1);
+  if (keys['s']) a.addScaledVector(fwd, -1);
+  if (keys['d']) a.addScaledVector(right, 1);
+  if (keys['a']) a.addScaledVector(right, -1);
+  if (keys[' ']) a.addScaledVector(up, 1);
+  if (keys['control']) a.addScaledVector(up, -1);
+  if (a.lengthSq() > 0) a.normalize().multiplyScalar(THRUST * boost);
+  const brake = keys['x'] ? Math.exp(-1.6 * h) : 1;
+  const g = new THREE.Vector3();
+  for (let i = 0; i < steps; i++) {
+    gravityAt(SPACE.pos, g);
+    SPACE.vel.addScaledVector(a, h).addScaledVector(g, h);
+    SPACE.vel.multiplyScalar(brake);
+    const sp = SPACE.vel.length();
+    if (sp > V_MAX) SPACE.vel.multiplyScalar(V_MAX / sp);
+    SPACE.pos.addScaledVector(SPACE.vel, h);
+    collideBody(SPACE.pos, SPACE.vel, PLANET.center, PLANET.R);
+    collideBody(SPACE.pos, SPACE.vel, MOON.center, MOON.R);
+  }
+  const dMoon = SPACE.pos.distanceTo(MOON.center) - MOON.R;
+  if (!MOON.announced && dMoon < MOON.R * 1.5) { MOON.announced = true; toast(`抵达${MOON.name} · 地表尚未开放（即将推出）`); }
+  // 渲染：英雄作为飞剑侠，镜头在其后方
+  if (pl) {
+    pl.root.position.copy(SPACE.pos);
+    pl.root.rotation.set(0, Math.atan2(fwd.x, fwd.z), 0);
+    const p = clonePose(RIG.IDLE);
+    Object.assign(p, { bob: -0.1, lean: 0.55, legR: -0.5, shinR: 0.3, legL: -0.3, shinL: 0.4, armR: [-0.35, 0, 0.5], foreR: -0.15, armL: [-0.6, 0, -0.5], foreL: -0.9 });
+    RIG.applyPose(pl.rig, p);
+  }
+  const vd = spaceViewDir();
+  camera.position.copy(SPACE.pos).addScaledVector(vd, SPACE.dist);
+  camera.lookAt(SPACE.pos);
+  sun.target.position.copy(PLANET.center);
+  sun.position.copy(PLANET.center).addScaledVector(SUN_DIR, 1e6);
+  PLANET.update(dtRaw);
+  MOON.group.rotation.y += dtRaw * 0.01;
 }
 function orbitDir() {
   return new THREE.Vector3(Math.sin(planetYaw) * Math.cos(planetPitch), Math.sin(planetPitch), Math.cos(planetYaw) * Math.cos(planetPitch));
@@ -136,6 +306,7 @@ function descend() {
 }
 function ascend() {
   if (mode !== 'local' || trans || dialogOpen || panelOpen) return;
+  if (currentArea === 'moon') { liftoffFromMoon(); return; }
   if (currentArea !== 'village') { toast('请先返回新手村再升空'); return; }
   fadeThen(() => {
     setPlanet();
@@ -163,7 +334,81 @@ function updatePlanetCamera(dt) {
 }
 
 /* ---------- 区域 ---------- */
+// 云岚星地表：陨石坑（碗状坑底 + 环形坑壁）叠加缓坡起伏，单位米
+function makeMoonHeight() {
+  // 云岚星：陨石坑（网格索引加速）+ 起伏 + 球面下垂（真实半径 MOON.R，凸起星球表面）
+  const r = SC.rng(2026);
+  const CELL = 25, N = 18000;
+  const grid = new Map();
+  for (let i = 0; i < N; i++) {
+    const c = { x: (r() - 0.5) * 5000, z: (r() - 0.5) * 5000, R: 3 + r() * 12, depth: 0.6 + r() * 1.8 };
+    const reach = c.R * 1.25;
+    for (let gx = Math.floor((c.x - reach) / CELL); gx <= Math.floor((c.x + reach) / CELL); gx++) {
+      for (let gz = Math.floor((c.z - reach) / CELL); gz <= Math.floor((c.z + reach) / CELL); gz++) {
+        const k = gx + ',' + gz;
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k).push(c);
+      }
+    }
+  }
+  return (x, z) => {
+    let h = 0.5 * Math.sin(0.09 * x + 1.3) * Math.cos(0.07 * z) + 0.3 * Math.sin(0.21 * x - 0.17 * z) + 0.2 * Math.sin(0.45 * z + 0.7 * x);
+    const list = grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL));
+    if (list) for (const c of list) {
+      const d = Math.hypot(x - c.x, z - c.z) / c.R;
+      if (d < 1) h -= c.depth * (1 - d * d);
+      else if (d < 1.25) h += c.depth * 0.22 * (1 - (d - 1) / 0.25);
+    }
+    // 球面下垂：离出发点越远，地面按 x²+z² / 2R 下降（凸面星球）
+    h -= (x * x + z * z) / (2 * MOON.R);
+    return h;
+  };
+}
+// 流式地形：云岚星大地图分块加载，只保留英雄附近的块
+const CHUNK = { size: 50, seg: 12, radius: 4 };
+let chunkMap = new Map();          // "i,j" -> { i, j, mesh }
+function streamChunks() {
+  const A = AREAS[currentArea];
+  if (!A || !A.chunked || !pl) return;
+  const nx = Math.ceil(A.W / CHUNK.size), nz = Math.ceil(A.H / CHUNK.size);
+  const ci = clamp(Math.floor((pl.x + A.W / 2) / CHUNK.size), 0, nx - 1);
+  const cj = clamp(Math.floor((pl.z + A.H / 2) / CHUNK.size), 0, nz - 1);
+  const R = CHUNK.radius;
+  for (let i = Math.max(0, ci - R); i <= Math.min(nx - 1, ci + R); i++) {
+    for (let j = Math.max(0, cj - R); j <= Math.min(nz - 1, cj + R); j++) {
+      const key = i + ',' + j;
+      if (chunkMap.has(key)) continue;
+      const x0 = -A.W / 2 + i * CHUNK.size, z0 = -A.H / 2 + j * CHUNK.size;
+      const mesh = SC.makeGroundChunk(x0, z0, CHUNK.size, CHUNK.seg, A.colors);
+      worldRoot.add(mesh);
+      chunkMap.set(key, { i, j, mesh });
+    }
+  }
+  for (const [key, c] of chunkMap) {
+    if (Math.abs(c.i - ci) > R + 1 || Math.abs(c.j - cj) > R + 1) {
+      worldRoot.remove(c.mesh);
+      c.mesh.geometry.dispose();
+      chunkMap.delete(key);
+    }
+  }
+}
 const AREAS = {
+  moon: {
+    name: '云岚星', sub: '荒原 · 陨石坑地带',
+    chunked: true,
+    W: 5000, H: 5000, spawn: [0, 0],
+    colors: { grassA: 0x7d8790, grassB: 0x9aa3aa, road: 0x6d737a, plaza: 0x8c949c },
+    grass: 0,
+    height: makeMoonHeight(),
+    build(w) {
+      const r = SC.rng(91);
+      for (let i = 0; i < 500; i++) {
+        const x = (r() - 0.5) * 4990, z = (r() - 0.5) * 4990;
+        if (Math.hypot(x, z) < 12) continue;
+        SC.addRock(w, x, z, 0.8 + r() * 1.6, i + 300);
+      }
+    },
+  },
   village: {
     name: '新手村', sub: '出生地 · 此处安全',
     W: 140, H: 100, spawn: [0, 14],
@@ -254,6 +499,7 @@ function spawnNpcFigure(x, z, o) {
 function clearWorld() {
   worldRoot.traverse(obj => { if (obj.geometry) obj.geometry.dispose(); });
   while (worldRoot.children.length) worldRoot.remove(worldRoot.children[0]);
+  chunkMap = new Map();
   W3.colliders = [];
   W3.portals = [];
   npcs = [];
@@ -268,11 +514,13 @@ function enterScene(key) {
   clearWorld();
   currentArea = key;
   setLocal();
-  worldRoot.add(SC.makeGround(area.W, area.H, area.colors));
-  worldRoot.add(SC.makeGrass(area.grass, area.W, area.H, 7 + key.length));
+  SC.setHeightOverride(area.height || null);
+  if (!area.chunked) worldRoot.add(SC.makeGround(area.W, area.H, area.colors));
+  if (area.grass) worldRoot.add(SC.makeGrass(area.grass, area.W, area.H, 7 + key.length));
   area.build(W3);
   if (!pl) pl = createPlayerEntity();
   pl.x = area.spawn[0]; pl.z = area.spawn[1];
+  streamChunks();
   pl.vx = 0; pl.vz = 0; pl.rot = 0;
   pl.action = null; pl.dodge = null; pl.lock = null; pl.buffered = false;
   pl.y = 0; pl.vy = 0; pl.crouch = false; pl.held = null; pl.holdT = 0; pl.skipRelease = false; pl.throwT = 0;
@@ -311,7 +559,7 @@ function createPlayerEntity() {
     dodge: null, dodgeCd: 0, iframes: 0, hurtT: 0, castCd: 0,
     down: false, lock: null,
     y: 0, vy: 0, crouch: false, held: null, holdT: 0, skipRelease: false, punchSide: 1, throwT: 0,
-    prone: false, proneK: 0, shakeT: 0, flying: false,
+    prone: false, proneK: 0, shakeT: 0, flying: false, mantle: null,
     pose: clonePose(RIG.IDLE),
   };
 }
@@ -450,6 +698,17 @@ function damageMonster(m, res, opt) {
   m.hp -= res.dmg;
   m.state = 'stagger';
   m.timer = opt.stun || 0.25;
+  {
+    // 精灵分区受击：妖兽是二维立绘，无法做肢体动画，按攻击方向做正面/侧面/背面三种反应
+    const fx = Math.sin(m.rot), fz = Math.cos(m.rot);
+    const ax = -(opt.dirX || 0), az = -(opt.dirZ || 0);   // 攻击者方向
+    const len = Math.hypot(ax, az) || 1;
+    const front = (fx * ax + fz * az) / len;
+    const side = (fx * az - fz * ax) / len;               // 正 = 攻击来自妖兽的左侧
+    if (Math.abs(side) > 0.5) m.tilt = clamp(side, -1, 1) * 0.28;   // 侧面：立绘向受击方向倾斜
+    else if (front < -0.5) m.tilt = 0.12;                           // 背面：向前扑倒
+    else m.tilt = -0.08 * Math.sign(front || 1);                    // 正面：后仰
+  }
   m.hitDone = false;
   m.tell.visible = false;
   m.flash = 0.14;
@@ -535,7 +794,7 @@ const MOVES = {
   ] },
 };
 function startMove(name) {
-  if (mode !== 'local' || !pl || pl.down || pl.dodge || pl.action || pl.prone || dialogOpen || panelOpen) return false;
+  if (mode !== 'local' || !pl || pl.down || pl.dodge || pl.action || pl.prone || pl.mantle || dialogOpen || panelOpen) return false;
   const d = MOVES[name];
   if (pl.lock && !pl.lock.dead) pl.rot = Math.atan2(pl.lock.x - pl.x, pl.lock.z - pl.z);
   else faceNearestTarget(3.0);
@@ -546,6 +805,89 @@ function punch() {
   if (startMove(pl && pl.punchSide > 0 ? 'punchR' : 'punchL')) pl.punchSide = -pl.punchSide;
 }
 const FLY_CEILING = 80, FLY_CLIMB = 7.5, FLY_SINK = 7.5;
+// 矩形体块（房屋）的几何工具：rect.rot 为绕 Y 轴的旋转角，与 three.js 一致
+const BODY_R = 0.4;
+function rectLocal(c, x, z) {
+  const dx = x - c.x, dz = z - c.z, co = Math.cos(c.rect.rot), si = Math.sin(c.rect.rot);
+  return { lx: dx * co - dz * si, lz: dx * si + dz * co };
+}
+function rectWorld(c, lx, lz) {
+  const co = Math.cos(c.rect.rot), si = Math.sin(c.rect.rot);
+  return { x: c.x + lx * co + lz * si, z: c.z - lx * si + lz * co };
+}
+function insideRect(c, x, z) {
+  const { lx, lz } = rectLocal(c, x, z);
+  return Math.abs(lx) < c.rect.hw && Math.abs(lz) < c.rect.hd;
+}
+// 身体不能穿过墙体：把角色沿最小穿透轴推出矩形（含身体半径）
+function pushOutRect(p, c) {
+  const { lx, lz } = rectLocal(c, p.x, p.z);
+  const hw = c.rect.hw + BODY_R, hd = c.rect.hd + BODY_R;
+  if (Math.abs(lx) >= hw || Math.abs(lz) >= hd) return;
+  const penX = hw - Math.abs(lx), penZ = hd - Math.abs(lz);
+  let ax = 0, az = 0;
+  if (penX < penZ) ax = (lx >= 0 ? 1 : -1) * penX; else az = (lz >= 0 ? 1 : -1) * penZ;
+  const co = Math.cos(c.rect.rot), si = Math.sin(c.rect.rot);
+  p.x += ax * co + az * si;
+  p.z += -ax * si + az * co;
+}
+// 攀上平台的落点：矩形内侧 0.5 m 处、离角色最近的点
+function rectTopTarget(c, x, z) {
+  const { lx, lz } = rectLocal(c, x, z);
+  const inset = 0.5;
+  return rectWorld(c,
+    clamp(lx, -(c.rect.hw - inset), c.rect.hw - inset),
+    clamp(lz, -(c.rect.hd - inset), c.rect.hd - inset));
+}
+// 支撑面：站在平台或岩石顶面上时返回顶面高度，否则为 0（地面）
+function floorAt(x, z, y) {
+  let f = 0;
+  for (const c of W3.colliders) {
+    if (c.rect) {
+      if (y >= c.h - 0.25 && c.h > f && insideRect(c, x, z)) f = c.h;
+      continue;
+    }
+    if (!(c.h > 0)) continue;
+    if (Math.hypot(x - c.x, z - c.z) > c.r * 0.95) continue;
+    if (y >= c.h - 0.25 && c.h > f) f = c.h;
+  }
+  return f;
+}
+function startMantle() {
+  if (mode !== 'local' || !pl || pl.down || pl.flying || pl.prone || pl.dodge || pl.action || pl.mantle || pl.y > 0.001 || dialogOpen || panelOpen) return;
+  let best = null, bd = Infinity;
+  for (const c of W3.colliders) {
+    if (!(c.h > 0.4 && c.h <= (c.rect ? 4.2 : 2.6))) continue;
+    let d;
+    if (c.rect) {
+      const { lx, lz } = rectLocal(c, pl.x, pl.z);
+      d = Math.hypot(Math.max(0, Math.abs(lx) - c.rect.hw), Math.max(0, Math.abs(lz) - c.rect.hd));
+    } else d = Math.hypot(c.x - pl.x, c.z - pl.z) - c.r;
+    if (d < 1.0 && d < bd) { bd = d; best = c; }
+  }
+  if (!best) { toast('附近没有可攀爬的岩石或平台'); return; }
+  const tgt = best.rect ? rectTopTarget(best, pl.x, pl.z) : { x: best.x, z: best.z };
+  pl.mantle = { c: best, t: 0, dur: 1.2, x0: pl.x, z0: pl.z, tx: tgt.x, tz: tgt.z };
+  pl.rot = Math.atan2(tgt.x - pl.x, tgt.z - pl.z);
+  pl.vx = pl.vz = 0;
+  toast('攀爬');
+}
+function updateMantle(dt) {
+  const m = pl.mantle;
+  m.t += dt;
+  const k = clamp(m.t / m.dur, 0, 1);
+  // 前半段：贴着墙面或岩石升高；后半段：水平移到顶面落点
+  const up = clamp(k * 2, 0, 1), across = clamp((k - 0.5) * 2, 0, 1);
+  const e1 = up * up * (3 - 2 * up), e2 = across * across * (3 - 2 * across);
+  pl.y = m.c.h * e1;
+  pl.x = m.x0 + (m.tx - m.x0) * e2;
+  pl.z = m.z0 + (m.tz - m.z0) * e2;
+  pl.vy = 0;
+  if (k >= 1) {
+    pl.y = m.c.h; pl.mantle = null;
+    toast(m.c.rect ? '攀上平台 · 走出边缘会落下' : '攀上岩石 · 可行走，走出边缘会落下');
+  }
+}
 function toggleFlight() {
   if (mode !== 'local' || !pl || pl.down || pl.prone || pl.action || pl.dodge || dialogOpen || panelOpen) return;
   if (pl.flying) {
@@ -629,7 +971,24 @@ function hurtPlayer(dmg, fromX, fromZ) {
   if (pl.down) return;
   if (pl.iframes > 0) { floatText('闪', pl.x, 2.2, pl.z, '#c4f1ff'); return; }
   P.hp = Math.max(0, P.hp - dmg);
-  pl.hurtT = 0.28;
+  {
+    // 分部受击：按攻击相对朝向判定部位，重击时部位反应更明显
+    const f = fwd(), rx = f.z, rz = -f.x;
+    const ox = pl.x - fromX, oz = pl.z - fromZ;   // 攻击者 → 角色
+    pl.hurtSide = (ox * rx + oz * rz) >= 0 ? 1 : -1;
+    const tx = -ox, tz = -oz, len = Math.hypot(tx, tz) || 1;
+    const front = (tx * f.x + tz * f.z) / len;   // 1 = 正面（攻击者在前方）
+    const side = (tx * rx + tz * rz) / len;      // 正 = 攻击者在角色左侧（朝向 +z 时为 +x 方向）
+    const heavy = dmg >= P.maxHp * 0.2;
+    let type;
+    if (heavy && front > -0.3 && Math.abs(side) > 0.35) type = 'leg';        // 重击下盘：膝盖弯曲
+    else if (Math.abs(side) > 0.6 && Math.abs(front) < 0.6) type = 'arm';   // 侧面：该侧手臂格挡
+    else if (front > 0.5) type = (dmg >= P.maxHp * 0.35) ? 'head' : 'torso'; // 正面：躯干或重击头部
+    else if (front < -0.5) type = 'back';                                    // 背后：脊背后仰
+    else type = 'torso';
+    pl.hurtZone = { type, side: side >= 0 ? 1 : -1 };
+    pl.hurtT = type === 'leg' ? 0.45 : 0.28;
+  }
   pl.action = null; pl.buffered = false;
   const dx = pl.x - fromX, dz = pl.z - fromZ, d = Math.hypot(dx, dz) || 1;
   pl.vx += (dx / d) * 3.5; pl.vz += (dz / d) * 3.5;
@@ -756,6 +1115,9 @@ function updateMonsters(dt) {
     const squash = m.state === 'windup' ? 0.1 * (1 - m.timer / 0.8) : m.state === 'strike' ? -0.06 : 0;
     body.position.y = Math.sin(t * 3 + m.sx) * 0.03 - squash * 0.5;
     body.scale.y = (body.userData.baseY || m.beast.height) * (1 - squash);
+    const tl = m.tilt || 0;
+    body.material.rotation += (tl - body.material.rotation) * Math.min(1, dt * 10);
+    m.tilt = tl * Math.exp(-dt * 6);
     m.bar.material.color.set(m.hp / m.maxHp < 0.3 ? 0xff5a5a : 0xe5484d);
   }
 }
@@ -786,6 +1148,7 @@ function updatePlayer(dt) {
   pl.castCd = Math.max(0, pl.castCd - dt);
   if (pl.comboT > 0) { pl.comboT -= dt; if (pl.comboT <= 0) pl.combo = 0; }
   if (pl.down) return;
+  if (pl.mantle) { updateMantle(dt); return; }
   if (pl.lock && (pl.lock.dead || Math.hypot(pl.lock.x - pl.x, pl.lock.z - pl.z) > 30)) pl.lock = null;
   pl.crouch = !!keys['control'] && pl.y <= 0.001 && !pl.action && !pl.prone;
   pl.proneK += ((pl.prone ? 1 : 0) - pl.proneK) * Math.min(1, dt * 6);
@@ -821,11 +1184,17 @@ function updatePlayer(dt) {
     pl.vz += (tz - pl.vz) * step;
   }
   pl.x += pl.vx * dt; pl.z += pl.vz * dt;
-  if (pl.flying) updateFlight(dt); else PHYS.stepVertical(pl, dt);
+  if (pl.flying) updateFlight(dt); else PHYS.stepVertical(pl, dt, undefined, floorAt(pl.x, pl.z, pl.y));
   if (pl.throwT > 0) pl.throwT -= dt;
 
   // 碰撞：障碍、NPC、妖兽
   for (const c of W3.colliders) {
+    if (c.rect) {
+      if (pl.y >= c.h - 0.2 && insideRect(c, pl.x, pl.z)) continue;   // 站在平台上
+      pushOutRect(pl, c);
+      continue;
+    }
+    if (c.h > 0 && pl.y >= c.h - 0.2) continue;   // 站在岩石顶上或从上方越过
     const cx = pl.x - c.x, cz = pl.z - c.z, cd = Math.hypot(cx, cz), min = c.r + 0.4;
     if (cd < min && cd > 1e-4) { pl.x += (cx / cd) * (min - cd); pl.z += (cz / cd) * (min - cd); }
   }
@@ -872,7 +1241,30 @@ function targetPose(now) {
     const k = pl.dodge.t / pl.dodge.dur;
     Object.assign(p, { lean: 0.32 * (1 - k * 0.4), bob: -0.14, legR: -0.75, shinR: 1.0, legL: 0.5, shinL: 0.3, armR: [-0.6, 0, -0.3], foreR: -0.9, armL: [0.4, 0, 0.4] });
   } else if (pl.hurtT > 0) {
-    Object.assign(p, { head: -0.45, lean: -0.2, armR: [-0.4, 0, -0.4], foreR: -0.6 });
+    const z = pl.hurtZone || { type: 'torso', side: 1 };
+    const k = clamp(pl.hurtT / (z.type === 'leg' ? 0.45 : 0.28), 0, 1);
+    switch (z.type) {
+      case 'torso':
+        Object.assign(p, { lean: -0.25 - 0.1 * k, head: -0.45, armR: [-0.5, 0, -0.5], foreR: -0.7, armL: [-0.5, 0, 0.5], foreL: -0.7 });
+        break;
+      case 'back':
+        Object.assign(p, { lean: 0.35, head: -0.2, armR: [-0.3, 0, -0.4], foreR: -0.6, armL: [-0.3, 0, 0.4], foreL: -0.6 });
+        break;
+      case 'arm':
+        if (z.side > 0) Object.assign(p, { armL: [-1.0, 0, 0.6], foreL: -0.3, lean: -0.1 });
+        else Object.assign(p, { armR: [-1.0, 0, -0.6], foreR: -0.3, lean: -0.1 });
+        p.sideZ = z.side * 0.12;
+        break;
+      case 'leg':
+        Object.assign(p, { bob: -0.2 * k - 0.05, lean: 0.1 });
+        if (z.side > 0) Object.assign(p, { legL: -0.9, shinL: 1.2, legR: 0.25 });
+        else Object.assign(p, { legR: -0.9, shinR: 1.2, legL: 0.25 });
+        p.sideZ = -z.side * 0.15;
+        break;
+      case 'head':
+        Object.assign(p, { head: -0.6, headY: z.side * 0.5, lean: -0.2, armR: [-0.4, 0, -0.4], foreR: -0.6, armL: [-0.4, 0, 0.4], foreL: -0.6 });
+        break;
+    }
   } else if (pl.action) {
     const a = pl.action;
     Object.assign(p, sampleKeys(a.keys || COMBOS[a.idx].keys, clamp(a.t / a.dur, 0, 1)));
@@ -891,6 +1283,7 @@ function targetPose(now) {
     if (pl.held) Object.assign(p, { armR: [-1.05, 0, 0.25], foreR: -0.9, armL: [-1.05, 0, -0.25], foreL: -0.9 });
     if (pl.throwT > 0) Object.assign(p, { armR: [-1.6, 0, 0.1], foreR: -0.1, armL: [-1.2, 0, -0.3], foreL: -0.4 });
     if (pl.flying) Object.assign(p, { bob: -0.1, lean: 0.55, legR: -0.5, shinR: 0.3, legL: -0.3, shinL: 0.4, armR: [-0.35, 0, 0.5], foreR: -0.15, armL: [-0.6, 0, -0.5], foreL: -0.9 });
+    if (pl.mantle) Object.assign(p, { bob: -0.2, lean: 0.25, legR: 0.9, shinR: 1.4, legL: 0.5, shinL: 1.0, armR: [-2.7, 0, 0.15], foreR: -0.2, armL: [-2.7, 0, -0.15], foreL: -0.2 });
     if (pl.y > 0.05) Object.assign(p, { bob: -0.02 + pl.y * 0.05, legR: 0.6, shinR: 0.9, legL: 0.3, shinL: 0.5, armR: [-1.1, 0, 0.3], foreR: -0.6, armL: [-0.9, 0, -0.3], foreL: -0.6 });
   }
   return p;
@@ -1074,6 +1467,17 @@ function updateHud(now) {
   const q = QUESTS.find(x => x.id === P.quests.active);
   const prog = q ? (P.quests.progress && P.quests.progress[q.id]) || 0 : 0;
   $('hudQuest').textContent = q ? `${q.act}：${q.name}（${Math.min(prog, q.count)}/${q.count}）` : '';
+  if (mode === 'space') {
+    $('hudScene').textContent = '太空航行 · 星际';
+    $('hudQuest').textContent = SPACE.warp ? '曲速中' : '';
+    $('skillbar').style.display = 'none';
+    const nearMoon = MOON.group && SPACE.pos.distanceTo(MOON.center) - MOON.R < 5000;
+    $('prompt').textContent = nearMoon
+      ? `G 着陆云岚星（需低于 80 m/s）· 当前速度 ${SPACE.vel.length().toFixed(0)} m/s`
+      : `G 返回大地（近地 300 公里内）· T 曲速 · 当前速度 ${SPACE.vel.length().toFixed(0)} m/s`;
+    $('prompt').style.display = 'block';
+    return;
+  }
   if (mode === 'planet') {
     $('hudScene').textContent = '星球视角 · 以真实地球为蓝本的修仙大陆';
     $('hudQuest').textContent = '';
@@ -1227,6 +1631,7 @@ window.addEventListener('keydown', e => {
   else if (k === 'x') dodge();
   else if (k === 'z') toggleProne();
   else if (k === 'v') toggleFlight();
+  else if (k === 'b') startMantle();
   else if (k === 'q') headShake();
   else if (k === 'k') startMove('kick');
   else if (k === 'i') punch();
@@ -1235,7 +1640,9 @@ window.addEventListener('keydown', e => {
   else if (k === '1') castFireball();
   else if (k === 'e') interact();
   else if (k === 'c') togglePanel();
-  else if (k === 'g') descend();
+  else if (k === 'g') { if (mode === 'space') returnFromSpace(); else descend(); }
+  else if (k === 'l') launchSpace();
+  else if (k === 't') toggleWarp();
   else if (k === 'r') ascend();
   else if (k === 'escape') {
     if (dialogOpen) closeDialog();
@@ -1265,7 +1672,10 @@ window.addEventListener('mouseup', e => {
 window.addEventListener('mousemove', e => {
   if (!cam.dragging) return;
   if (press) press.moved += Math.abs(e.movementX) + Math.abs(e.movementY);
-  if (mode === 'planet') {
+  if (mode === 'space') {
+    SPACE.yaw -= e.movementX * 0.005;
+    SPACE.pitch = clamp(SPACE.pitch + e.movementY * 0.004, -1.2, 1.2);
+  } else if (mode === 'planet') {
     planetYaw -= e.movementX * 0.005;
     planetPitch = clamp(planetPitch + e.movementY * 0.004, 0.05, 1.5);
   } else {
@@ -1275,7 +1685,8 @@ window.addEventListener('mousemove', e => {
   cam.lastDragT = performance.now() / 1000;
 });
 canvas.addEventListener('wheel', e => {
-  if (mode === 'planet') planetDist = clamp(planetDist * (1 + e.deltaY * 0.001), PLANET.landRadius * 1.01, 6e7);
+  if (mode === 'space') SPACE.dist = clamp(SPACE.dist * (1 + e.deltaY * 0.001), 6, 2000);
+  else if (mode === 'planet') planetDist = clamp(planetDist * (1 + e.deltaY * 0.001), PLANET.landRadius * 1.01, 6e7);
   else cam.dist = clamp(cam.dist + e.deltaY * 0.006, 3, 14);
   e.preventDefault();
 }, { passive: false });
@@ -1305,8 +1716,10 @@ function frame(now) {
   if (started) {
     if (trans) stepTrans();
     else if (mode === 'planet') updatePlanetCamera(raw);
+    else if (mode === 'space') updateSpace(raw);
     else if (pl) {
       updatePlayer(dt);
+      streamChunks();
       updateLoose(dt);
       updateMonsters(dt);
       updateProjectiles(dt);
@@ -1325,9 +1738,9 @@ requestAnimationFrame(frame);
 window.__xiu3d = {
   get mode() { return mode; }, get trans() { return !!trans; }, descend, ascend,
   get P() { return P; }, get pl() { return pl; }, get mons() { return mons; },
-  enterScene, keys, cam, camera, interact, castFireball, startAttack, dodge, toggleLock,
-  jump, startMove, toggleProne, headShake, toggleFlight, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
-  beginNewGame, AREAS,
+  enterScene, keys, cam, camera, interact, hurtPlayer, damageMonster, groundAt: (x, z) => SC.groundHeight(x, z), castFireball, startAttack, dodge, toggleLock,
+  jump, startMove, toggleProne, headShake, toggleFlight, startMantle, launchSpace, returnFromSpace, SPACE, MOON, PLANET, get colliders() { return W3.colliders; }, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
+  beginNewGame, AREAS, get chunkCount() { return chunkMap.size; }, streamChunks,
   get area() { return currentArea; }, renderer,
 };
 })();

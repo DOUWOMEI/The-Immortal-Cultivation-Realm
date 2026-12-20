@@ -237,6 +237,10 @@ ok(true, 'root roll stays within 1–5 elements');
   // 投掷初速：蓄力越久越快，封顶
   ok(PHYS.throwSpeed(0) === PHYS.THROW_MIN && PHYS.throwSpeed(99) === PHYS.THROW_MAX, 'throw speed is clamped to the charge range');
   ok(PHYS.throwSpeed(0.6) > PHYS.throwSpeed(0.2), 'longer charge throws faster');
+  // 支撑面：从 3 m 落到 1.1 m 高的岩石顶面，而不是地面
+  const h = { y: 3, vy: 0 };
+  for (let i = 0; i < 600; i++) PHYS.stepVertical(h, 1 / 60, undefined, 1.1);
+  ok(Math.abs(h.y - 1.1) < 1e-9, 'a body falling onto a rock top stops at the top, not the ground');
   // 圆形碰撞推出
   const q = { x: 0.2, z: 0 };
   ok(PHYS.pushOutCircle(q, 0, 0, 1) && Math.abs(Math.hypot(q.x, q.z) - 1) < 1e-9, 'circle collision pushes the body to the surface');

@@ -32,6 +32,11 @@ node tests/run.js
 | Z | Lie down / get up (crawl slowly while prone) |
 | Q | Head shake (gesture) |
 | V | Sword flight on or off (Space climbs, Ctrl descends, ceiling 80 m) |
+| B | Climb onto a nearby rock (walk off the edge to drop down) |
+| L | From the Earth view: launch into space (free flight with Newtonian thrust) |
+| T | Warp (×40) while in space |
+| G | In space: land on 云岚星 (within 5 km of its surface, under 80 m/s), or return to the Earth view (within 300 km of Earth) |
+| R | On 云岚星: lift off back into space |
 | Tab | Lock on to the nearest beast |
 | 1 | Fireball (costs mana, short cooldown) |
 | E | Talk to an NPC, or use a portal |
@@ -44,7 +49,12 @@ node tests/run.js
 - **Art:** hero, monsters and spirit pines are AI-generated sprites (see `docs/AIGeneration/ASSET_LOG.md`, rights pending); terrain, sky, rocks and buildings are procedural.
 - **Combat:** beasts wander, aggro, chase, telegraph attacks, drop items and stones, and respawn. Thrown objects deal impact damage from kinetic energy (½·mass·speed²); objects take damage too and break.
 - **Physics:** gravity, jumps, landings and projectile motion are integrated per frame (`js3d/physics.js`, unit-tested in `tests/run.js`).
-- **Not yet built:** climbing, travel into space (leaving the planet, other planets), and per-limb hit reactions.
+- **Climbing:** boulders up to about 2.6 m are climbable by mantling (B). Houses and trees are not yet climbable.
+- **Space:** launch from orbit with L. Newtonian thrust (W/A/S/D, Space and Ctrl for radial up and down, Shift to boost, X to brake). Earth and the second world 云岚星 exert gravity and are hard surfaces. Landing on 云岚星 opens a grey wasteland area (rocks, craters, no monsters yet). It is a 5 × 5 km cratered plain with about 5 m of relief and rocks. The ground curves away from the landing point on a 2,500 km radius (about 0.8 m drop at 2 km, 5 m at 5 km).
+- **Hit reactions:** the hero reacts by body part. Front hits lean the torso, heavy front hits snap the head, side hits flinch that arm, back hits arch the spine, and heavy low hits buckle that knee.
+- **Monsters:** they are 2D sprites, so they cannot have limb animation. They react by direction instead: a side hit tilts the sprite toward the impact, a front hit recoils, and a back hit staggers it.
+- **Planet terrain (done):** 云岚星's plain streams in 50 m chunks, keeping a 9 × 9 window (450 m) around the hero loaded. The 500 rocks are not streamed yet.
+- **Not yet built:** monsters on 云岚星, and terrain beyond the 5 km plain.
 - **Quests:** the first quest (defeat wolves) is tracked on the HUD.
 - **Dialogue:** the village chief and the training-ground portal are wired up; other NPCs and systems from the design archive are not yet ported to the 3D build.
 - **Saves:** stored in browser local storage.

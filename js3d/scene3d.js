@@ -40,7 +40,11 @@ function makeNoise(seed) {
 const noise = makeNoise(20261219);
 
 /* 地面高度：中央广场平整，外围起伏 */
+// 区域可替换的地形高度函数（如云岚星的陨石坑地形）；为空时使用默认山丘地形
+let heightOverride = null;
+function setHeightOverride(fn) { heightOverride = fn || null; }
 function groundHeight(x, z, flatRadius = 18) {
+  if (heightOverride) return heightOverride(x, z);
   const d = Math.hypot(x, z);
   const flat = Math.min(1, Math.max(0, (d - flatRadius) / 30));
   const hills = (noise(x * 0.025, z * 0.025) * 2.2 + noise(x * 0.07, z * 0.07) * 0.5);
@@ -79,6 +83,29 @@ function makeSky(sunDir) {
       }`,
   });
   return new THREE.Mesh(geo, material);
+}
+
+/* ---------- 地面分块（流式加载用）：覆盖 [x0, x0+size] × [z0, z0+size] ---------- */
+function makeGroundChunk(x0, z0, size, seg, colors) {
+  const geo = new THREE.PlaneGeometry(size, size, seg, seg);
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(x0 + size / 2, 0, z0 + size / 2);
+  const pos = geo.attributes.position;
+  const col = new Float32Array(pos.count * 3);
+  const c1 = new THREE.Color(colors.grassA), c2 = new THREE.Color(colors.grassB);
+  const tmp = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    pos.setY(i, groundHeight(x, z));
+    const n = noise(x * 0.06 + 31, z * 0.06 - 17) * 0.5 + 0.5;
+    tmp.copy(c1).lerp(c2, n);
+    col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
+  m.receiveShadow = true;
+  return m;
 }
 
 /* ---------- 地面（顶点着色 + 起伏） ---------- */
@@ -135,7 +162,9 @@ function makeGrass(count, W, H, seed = 7) {
 /* ---------- 碰撞体登记 ---------- */
 class World3D {
   constructor(root) { this.root = root; this.colliders = []; }
-  addCollider(x, z, r) { this.colliders.push({ x, z, r }); }
+  // h > 0 表示可攀爬的顶面高度（岩石）；h = 0 表示不可站立的实体障碍
+  // rect（可选）：{ hw, hd, rot } 矩形体块，用于房屋的精确墙体与平顶碰撞
+  addCollider(x, z, r, h = 0, rect = null) { this.colliders.push({ x, z, r, h, rect }); }
 }
 
 /* ---------- 房屋（墙体 + 金字塔屋顶 + 发光窗户） ---------- */
@@ -147,12 +176,18 @@ function addHouse(world, x, z, { w = 6, d = 5, h = 3.2, wall = 0xd9c9a3, roof = 
   const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(wall, { roughness: 0.9 }));
   walls.position.y = h / 2; walls.castShadow = true; walls.receiveShadow = true;
   g.add(walls);
-  const roofMesh = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w, d) / 2 * 0.78, h * 0.7, 4, 1), mat(roof, { roughness: 0.6 }));
-  roofMesh.rotation.y = Math.PI / 4;
-  roofMesh.scale.set(w / Math.max(w, d) * 1.08, 1, d / Math.max(w, d) * 1.08);
-  roofMesh.position.y = h + h * 0.35;
-  roofMesh.castShadow = true;
-  g.add(roofMesh);
+  // 平顶露台：屋顶是可站立的平台，四周矮栏（可攀爬）
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.25, d + 0.2), mat(roof, { roughness: 0.6 }));
+  slab.position.y = h + 0.125; slab.castShadow = true; slab.receiveShadow = true;
+  g.add(slab);
+  const railMat = mat(roof, { roughness: 0.6 });
+  const rail = (bw, bd, px, pz) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.5, bd), railMat);
+    m.position.set(px, h + 0.5, pz); m.castShadow = true;
+    g.add(m);
+  };
+  rail(w + 0.2, 0.16, 0, d / 2 + 0.02); rail(w + 0.2, 0.16, 0, -d / 2 - 0.02);
+  rail(0.16, d + 0.2, w / 2 + 0.02, 0); rail(0.16, d + 0.2, -w / 2 - 0.02, 0);
   const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.1), mat(0x4a2f1c, { roughness: 0.8 }));
   door.position.set(0, 0.95, d / 2 + 0.03);
   g.add(door);
@@ -165,7 +200,7 @@ function addHouse(world, x, z, { w = 6, d = 5, h = 3.2, wall = 0xd9c9a3, roof = 
     }
   }
   world.root.add(g);
-  world.addCollider(x, z, Math.max(w, d) * 0.55);
+  world.addCollider(x, z, Math.max(w, d) * 0.55, h, { hw: w / 2, hd: d / 2, rot });
   return g;
 }
 
@@ -198,7 +233,7 @@ function addRock(world, x, z, s = 1, seed = 0) {
   m.scale.set(1, 0.7 + r() * 0.4, 1);
   m.castShadow = true; m.receiveShadow = true;
   world.root.add(m);
-  world.addCollider(x, z, 0.8 * s);
+  world.addCollider(x, z, 0.8 * s, 1.1 * s);
 }
 
 /* ---------- 石灯（发光 + 点光源） ---------- */
@@ -498,5 +533,5 @@ function makeSpriteHero() {
   return { group: root, body: sp, head: sp, arms: { L: dummy(), R: dummy() }, sprite: sp };
 }
 
-window.SC = { addSpriteTree, makeSpriteBeast, makeSpriteHero, rng, makeNoise, groundHeight, mat, makeSky, makeGround, makeGrass, World3D, addHouse, addTree, addRock, addLantern, addPortal, addDummy, addFenceRing, makeEmbers, makeLabel, makeDamageText, makeFigure, makeBeast, makeAura };
+window.SC = { makeGroundChunk, setHeightOverride, addSpriteTree, makeSpriteBeast, makeSpriteHero, rng, makeNoise, groundHeight, mat, makeSky, makeGround, makeGrass, World3D, addHouse, addTree, addRock, addLantern, addPortal, addDummy, addFenceRing, makeEmbers, makeLabel, makeDamageText, makeFigure, makeBeast, makeAura };
 })();
