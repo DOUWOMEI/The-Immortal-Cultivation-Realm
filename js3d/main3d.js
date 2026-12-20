@@ -293,7 +293,7 @@ function updateSpace(dtRaw) {
   sun.target.position.copy(PLANET.center);
   sun.position.copy(PLANET.center).addScaledVector(SUN_DIR, 1e6);
   PLANET.update(dtRaw);
-  MOON.group.rotation.y += dtRaw * 0.01;
+  MOON.group.rotation.y = timeOfDay * Math.PI * 2;
 }
 function orbitDir() {
   return new THREE.Vector3(Math.sin(planetYaw) * Math.cos(planetPitch), Math.sin(planetPitch), Math.cos(planetYaw) * Math.cos(planetPitch));
@@ -1751,7 +1751,9 @@ function frame(now) {
   let dt = raw;
   if (hitstop > 0) { hitstop -= raw; dt = 0; }   // 命中停顿：世界冻结片刻，增强打击感
   if (started) {
-    if (mode === 'local' && !trans) { timeOfDay = (timeOfDay + raw / DAY_SECONDS) % 1; applySunForTime(); }
+    timeOfDay = (timeOfDay + raw / DAY_SECONDS) % 1;   // 全局时钟：本地太阳、云岚星自转、星球自转共用
+    PLANET.setSpin(timeOfDay * Math.PI * 2);
+    if (mode === 'local' && !trans) applySunForTime();
     else restoreBaseSun();
     if (trans) stepTrans();
     else if (mode === 'planet') updatePlanetCamera(raw);

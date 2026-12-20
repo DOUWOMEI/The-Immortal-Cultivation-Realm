@@ -136,7 +136,6 @@ function lon2(d) { return Math.atan2(d.x, d.z) * 180 / Math.PI; }
 const group = new THREE.Group();
 // 自转：地表（地形、海洋、云、大气、标注）绕本地 Y 轴（原始极轴）旋转；星空不随之转动
 const PLANET_DAY_SECONDS = 600;
-const SPIN_RATE = 2 * Math.PI / PLANET_DAY_SECONDS;
 const spin = new THREE.Group();
 group.add(spin);
 let spinAngle = 0;
@@ -260,8 +259,7 @@ let starsBuilt = false;
 function buildStarsOnce(scene) { if (!starsBuilt) { starsBuilt = true; buildStars(scene); } }
 
 function update(dt) {
-  spinAngle = (spinAngle + dt * SPIN_RATE) % (Math.PI * 2);
-  spin.rotation.y = spinAngle;
+  // 自转角度由 main3d 的全局昼夜时钟设定（setSpin）
   if (clouds) clouds.rotation.y += dt * 0.004;
 }
 // 降落点在世界坐标中的表面法线（用于计算该点的太阳高度）
