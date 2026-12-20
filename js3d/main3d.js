@@ -396,6 +396,7 @@ const AREAS = {
   moon: {
     name: '云岚星', sub: '荒原 · 陨石坑地带',
     chunked: true,
+    monsters: ['wolf', 'boar', 'snake'],
     W: 5000, H: 5000, spawn: [0, 0],
     colors: { grassA: 0x7d8790, grassB: 0x9aa3aa, road: 0x6d737a, plaza: 0x8c949c },
     grass: 0,
@@ -528,7 +529,7 @@ function enterScene(key) {
   worldRoot.add(pl.root);
   spawnLooseFor(key);
   cam.look.set(pl.x, 1.5, pl.z);
-  const list = (SCENES[key] && SCENES[key].monsters) || [];
+  const list = area.monsters || (SCENES[key] && SCENES[key].monsters) || [];
   const ring = [];
   for (let i = 0; i < 6 && list.length; i++) ring.push(list[i % list.length]);
   ring.forEach((id, i) => {

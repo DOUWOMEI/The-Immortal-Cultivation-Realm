@@ -54,7 +54,8 @@ node tests/run.js
 - **Hit reactions:** the hero reacts by body part. Front hits lean the torso, heavy front hits snap the head, side hits flinch that arm, back hits arch the spine, and heavy low hits buckle that knee.
 - **Monsters:** they are 2D sprites, so they cannot have limb animation. They react by direction instead: a side hit tilts the sprite toward the impact, a front hit recoils, and a back hit staggers it.
 - **Planet terrain (done):** 云岚星's plain streams in 50 m chunks, keeping a 9 × 9 window (450 m) around the hero loaded. The 500 rocks are not streamed yet.
-- **Not yet built:** monsters on 云岚星, and terrain beyond the 5 km plain.
+- **Monsters on 云岚星:** six wolves, boars, and snakes spawn around the landing point. They use the same fighting and hit reactions as elsewhere.
+- **Not yet built:** terrain beyond the 5 km plain, and streaming for rocks.
 - **Quests:** the first quest (defeat wolves) is tracked on the HUD.
 - **Dialogue:** the village chief and the training-ground portal are wired up; other NPCs and systems from the design archive are not yet ported to the 3D build.
 - **Saves:** stored in browser local storage.
