@@ -303,5 +303,39 @@ ok(true, 'root roll stays within 1–5 elements');
   ok(Math.abs(calm.wind - 2) < 1e-9, 'no daytime heating gives only base wind');
 }
 
+// ---- 地质事件模型（js3d/geo.js，纯函数） ----
+{
+  const GEO = require(path.join(root, 'js3d/geo.js'));
+  // 矩震级：4 MPa 应力降、100 km² 断层面 ≈ M6.2；面积扩大 10 倍，震级增加 1.0
+  const m1 = GEO.magnitudeFromStressDrop(4e6, 1e8);
+  const m2 = GEO.magnitudeFromStressDrop(4e6, 1e9);
+  ok(Math.abs(m1 - 6.24) < 0.05, 'moment magnitude from stress drop and fault area');
+  ok(Math.abs((m2 - m1) - 1.0) < 0.01, 'tenfold fault area adds one magnitude unit');
+  ok(GEO.magnitudeFromStressDrop(0, 1e8) === 0, 'no stress drop means no earthquake');
+
+  // 断层：应力累积，达到强度前不破裂，破裂后应力回到残余值
+  let f = GEO.createFault({ loadRate: 4e6 / 180, strength: 5e6, residual: 1e6, area: 1e8 });
+  let early = null, t = 0;
+  for (let i = 0; i < 2000 && !early; i++) { const r = GEO.stepFault(f, 0.1); f = r.fault; t += 0.1; if (r.quake) early = r.quake; }
+  ok(early !== null && t >= 179 && t <= 181, 'fault ruptures when stress reaches strength (about 180 s here)');
+  ok(Math.abs(f.stress - 1e6) < 1e-6 && f.events === 1, 'stress returns to residual after rupture');
+
+  // 海啸只由水下且矩震级 ≥ 7 的地震产生
+  ok(GEO.tsunamiGenerated({ Mw: 7.5 }, true) === true, 'undersea M7.5 generates a tsunami');
+  ok(GEO.tsunamiGenerated({ Mw: 7.5 }, false) === false, 'land earthquake generates no tsunami');
+  ok(GEO.tsunamiGenerated({ Mw: 6.5 }, true) === false, 'undersea M6.5 is below the tsunami threshold');
+
+  // 浅水波速 c = √(g h)；到达时间 = 距离 / c
+  ok(Math.abs(GEO.waveSpeed(4000) - Math.sqrt(9.81 * 4000)) < 1e-9, 'shallow-water wave speed');
+  ok(Math.abs(GEO.arrivalTime(1e6, 4000) - 1e6 / Math.sqrt(9.81 * 4000)) < 1e-6, 'arrival time is distance over speed');
+
+  // 波高随距离衰减；进入浅滩按格林定律增大
+  const near = GEO.tsunamiHeight(2, 5e4, 2e5, 4000, 4000), far = GEO.tsunamiHeight(2, 5e4, 1e6, 4000, 4000);
+  ok(far < near && far > 0, 'tsunami height decays with distance');
+  const shore = GEO.tsunamiHeight(2, 5e4, 1e6, 4000, 10), deep = GEO.tsunamiHeight(2, 5e4, 1e6, 4000, 4000);
+  ok(shore > deep, 'tsunami grows over shallow water (Green\'s law)');
+  ok(Math.abs(shore / deep - Math.pow(4000 / 10, 0.25)) < 1e-9, 'shoaling factor is (h_deep / h)^(1/4)');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

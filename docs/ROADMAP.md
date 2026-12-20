@@ -23,7 +23,10 @@ Update it when a phase is finished and tested. Do not mark a feature done withou
 | Planetary rotation | Built, tested headless | 600 s per turn; surface spins about its pole, stars stay fixed |
 | Weather model (rain, cloud, wind, thunder, sandstorm) | Built, unit-tested | `js3d/weather.js`. Causal chain, no random switches. Constants are tuned, not measured against real climate |
 | Weather in local scenes | Partly built | Sandstorm haze verified in a browser on 云岚星. Rain particles and thunder flashes are wired but not yet checked visually |
-| Earthquakes, tsunamis | Not built | Phase 3 |
+| Earthquake model | Built, unit-tested | `js3d/geo.js`. Stress builds on a fault and releases at its strength; magnitude from stress drop and area (Hanks-Kanamori) |
+| Earthquakes in game | Built, browser-verified | 云岚星 has a fault. A quake fires about every 3 game minutes, shakes the camera, and shows its magnitude. Epicentre is fixed at 3 km east |
+| Tsunami model | Built, unit-tested | Triggered by undersea Mw ≥ 7. Speed √(gh), 1/√r decay, Green's law shoaling. Simplification: initial wave is half the sea-floor slip |
+| Tsunami in game | Not built | The game has no ocean area yet |
 | NPC decisions | Not built | Village NPCs are static dialog figures. Monsters use a simple windup-and-strike state machine. Phase 4 |
 | UI layout review | Not reviewed | Needs a real browser check; headless screenshots cannot show Chinese text |
 

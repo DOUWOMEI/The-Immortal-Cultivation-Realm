@@ -62,6 +62,28 @@ sun.shadow.camera.near = 1; sun.shadow.camera.far = 160;
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
 
+/* ---------- 地震（由 js3d/geo.js 的断层模型驱动；仅云岚星有断层） ---------- */
+let moonFault = GEO.createFault({ loadRate: 4e6 / 180, strength: 5e6, residual: 1e6, area: 1e8 });
+const QUAKE_EPICENTRE = { x: 3000, z: 0 };
+let quakeT = 0, quakeAmp = 0;
+function updateQuakes(dt) {
+  const r = GEO.stepFault(moonFault, dt);
+  moonFault = r.fault;
+  if (r.quake) {
+    const d = pl ? Math.hypot(pl.x - QUAKE_EPICENTRE.x, pl.z - QUAKE_EPICENTRE.z) : 3000;
+    quakeAmp = 0.15 * Math.max(0, r.quake.Mw - 4) * Math.exp(-d / 20000);
+    quakeT = 2 + 0.5 * r.quake.Mw;
+    toast(`地震 M${r.quake.Mw.toFixed(1)} · 震中距 ${(d / 1000).toFixed(1)} km`);
+  }
+  if (quakeT > 0) quakeT = Math.max(0, quakeT - dt);
+}
+function applyQuakeShake() {
+  if (quakeT <= 0) return;
+  const k = Math.min(1, quakeT) * quakeAmp;
+  camera.position.x += (Math.random() - 0.5) * 2 * k;
+  camera.position.y += (Math.random() - 0.5) * k;
+}
+
 /* ---------- 天气（由 js3d/weather.js 的因果模型驱动，仅本地场景可见） ---------- */
 let weatherState = WEATHER.initialState(0, 0);
 const FOG_BASE = { color: localFog.color.clone(), near: localFog.near, far: localFog.far };
@@ -1797,7 +1819,7 @@ function frame(now) {
   if (started) {
     timeOfDay = (timeOfDay + raw / DAY_SECONDS) % 1;   // 全局时钟：本地太阳、云岚星自转、星球自转共用
     PLANET.setSpin(timeOfDay * Math.PI * 2);
-    if (mode === 'local' && !trans) { applySunForTime(); updateWeather(raw); }
+    if (mode === 'local' && !trans) { applySunForTime(); updateWeather(raw); if (currentArea === 'moon') updateQuakes(raw); }
     else { restoreBaseSun(); rainPts.visible = false; localFog.color.copy(FOG_BASE.color); localFog.near = FOG_BASE.near; localFog.far = FOG_BASE.far; }
     if (trans) stepTrans();
     else if (mode === 'planet') updatePlanetCamera(raw);
@@ -1814,6 +1836,7 @@ function frame(now) {
     }
     updateHud(now);
   }
+  if (mode === 'local') applyQuakeShake();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -1826,6 +1849,7 @@ window.__xiu3d = {
   enterScene, keys, cam, camera, interact, hurtPlayer, damageMonster, groundAt: (x, z) => SC.groundHeight(x, z), castFireball, startAttack, dodge, toggleLock,
   jump, startMove, toggleProne, headShake, toggleFlight, startMantle, launchSpace, returnFromSpace, SPACE, MOON, PLANET, get colliders() { return W3.colliders; }, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
   get weather() { return Object.assign({}, weatherState); },
+  get quake() { return { t: quakeT, amp: quakeAmp, events: moonFault.events }; }, forceStress(v) { moonFault.stress = v; },
   get sunDir() { return SUN_DIR.clone(); }, get planetSpin() { return PLANET.spinAngle; },
   get timeOfDay() { return timeOfDay; }, setTimeOfDay(t) { timeOfDay = ((t % 1) + 1) % 1; }, get sunIntensity() { return sun.intensity; }, get hemiIntensity() { return hemi.intensity; },
   beginNewGame, AREAS, get chunkCount() { return chunkMap.size; }, streamChunks,
