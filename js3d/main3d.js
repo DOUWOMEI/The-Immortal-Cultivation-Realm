@@ -897,11 +897,23 @@ function hurtPlayer(dmg, fromX, fromZ) {
   if (pl.down) return;
   if (pl.iframes > 0) { floatText('闪', pl.x, 2.2, pl.z, '#c4f1ff'); return; }
   P.hp = Math.max(0, P.hp - dmg);
-  pl.hurtT = 0.28;
   {
-    // 受击方向：攻击来自哪一侧，就让那一侧的手臂与躯干先被推开
+    // 分部受击：按攻击相对朝向判定部位，重击时部位反应更明显
     const f = fwd(), rx = f.z, rz = -f.x;
-    pl.hurtSide = (dx * rx + dz * rz) >= 0 ? 1 : -1;
+    const ox = pl.x - fromX, oz = pl.z - fromZ;   // 攻击者 → 角色
+    pl.hurtSide = (ox * rx + oz * rz) >= 0 ? 1 : -1;
+    const tx = -ox, tz = -oz, len = Math.hypot(tx, tz) || 1;
+    const front = (tx * f.x + tz * f.z) / len;   // 1 = 正面（攻击者在前方）
+    const side = (tx * rx + tz * rz) / len;      // 正 = 攻击者在角色左侧（朝向 +z 时为 +x 方向）
+    const heavy = dmg >= P.maxHp * 0.2;
+    let type;
+    if (heavy && front > -0.3 && Math.abs(side) > 0.35) type = 'leg';        // 重击下盘：膝盖弯曲
+    else if (Math.abs(side) > 0.6 && Math.abs(front) < 0.6) type = 'arm';   // 侧面：该侧手臂格挡
+    else if (front > 0.5) type = (dmg >= P.maxHp * 0.35) ? 'head' : 'torso'; // 正面：躯干或重击头部
+    else if (front < -0.5) type = 'back';                                    // 背后：脊背后仰
+    else type = 'torso';
+    pl.hurtZone = { type, side: side >= 0 ? 1 : -1 };
+    pl.hurtT = type === 'leg' ? 0.45 : 0.28;
   }
   pl.action = null; pl.buffered = false;
   const dx = pl.x - fromX, dz = pl.z - fromZ, d = Math.hypot(dx, dz) || 1;
@@ -1152,10 +1164,30 @@ function targetPose(now) {
     const k = pl.dodge.t / pl.dodge.dur;
     Object.assign(p, { lean: 0.32 * (1 - k * 0.4), bob: -0.14, legR: -0.75, shinR: 1.0, legL: 0.5, shinL: 0.3, armR: [-0.6, 0, -0.3], foreR: -0.9, armL: [0.4, 0, 0.4] });
   } else if (pl.hurtT > 0) {
-    const hs = pl.hurtSide || 1, k = clamp(pl.hurtT / 0.28, 0, 1);
-    Object.assign(p, { head: -0.45, lean: -0.2, armR: [-0.4, 0, -0.4], foreR: -0.6, armL: [-0.4, 0, 0.4], foreL: -0.6, sideZ: hs * 0.22 * k });
-    if (hs > 0) Object.assign(p, { armL: [-0.9, 0, 0.5], foreL: -0.4 });
-    else Object.assign(p, { armR: [-0.9, 0, -0.5], foreR: -0.4 });
+    const z = pl.hurtZone || { type: 'torso', side: 1 };
+    const k = clamp(pl.hurtT / (z.type === 'leg' ? 0.45 : 0.28), 0, 1);
+    switch (z.type) {
+      case 'torso':
+        Object.assign(p, { lean: -0.25 - 0.1 * k, head: -0.45, armR: [-0.5, 0, -0.5], foreR: -0.7, armL: [-0.5, 0, 0.5], foreL: -0.7 });
+        break;
+      case 'back':
+        Object.assign(p, { lean: 0.35, head: -0.2, armR: [-0.3, 0, -0.4], foreR: -0.6, armL: [-0.3, 0, 0.4], foreL: -0.6 });
+        break;
+      case 'arm':
+        if (z.side > 0) Object.assign(p, { armL: [-1.0, 0, 0.6], foreL: -0.3, lean: -0.1 });
+        else Object.assign(p, { armR: [-1.0, 0, -0.6], foreR: -0.3, lean: -0.1 });
+        p.sideZ = z.side * 0.12;
+        break;
+      case 'leg':
+        Object.assign(p, { bob: -0.2 * k - 0.05, lean: 0.1 });
+        if (z.side > 0) Object.assign(p, { legL: -0.9, shinL: 1.2, legR: 0.25 });
+        else Object.assign(p, { legR: -0.9, shinR: 1.2, legL: 0.25 });
+        p.sideZ = -z.side * 0.15;
+        break;
+      case 'head':
+        Object.assign(p, { head: -0.6, headY: z.side * 0.5, lean: -0.2, armR: [-0.4, 0, -0.4], foreR: -0.6, armL: [-0.4, 0, 0.4], foreL: -0.6 });
+        break;
+    }
   } else if (pl.action) {
     const a = pl.action;
     Object.assign(p, sampleKeys(a.keys || COMBOS[a.idx].keys, clamp(a.t / a.dur, 0, 1)));
@@ -1628,7 +1660,7 @@ requestAnimationFrame(frame);
 window.__xiu3d = {
   get mode() { return mode; }, get trans() { return !!trans; }, descend, ascend,
   get P() { return P; }, get pl() { return pl; }, get mons() { return mons; },
-  enterScene, keys, cam, camera, interact, castFireball, startAttack, dodge, toggleLock,
+  enterScene, keys, cam, camera, interact, hurtPlayer, castFireball, startAttack, dodge, toggleLock,
   jump, startMove, toggleProne, headShake, toggleFlight, startMantle, launchSpace, returnFromSpace, SPACE, MOON, PLANET, get colliders() { return W3.colliders; }, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
   beginNewGame, AREAS,
   get area() { return currentArea; }, renderer,

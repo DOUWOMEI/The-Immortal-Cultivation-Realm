@@ -51,7 +51,8 @@ node tests/run.js
 - **Physics:** gravity, jumps, landings and projectile motion are integrated per frame (`js3d/physics.js`, unit-tested in `tests/run.js`).
 - **Climbing:** boulders up to about 2.6 m are climbable by mantling (B). Houses and trees are not yet climbable.
 - **Space:** launch from orbit with L. Newtonian thrust (W/A/S/D, Space and Ctrl for radial up and down, Shift to boost, X to brake). Earth and the second world 云岚星 exert gravity and are hard surfaces. Landing on 云岚星 opens a grey wasteland area (rocks, no monsters yet). Its surface is a flat patch, not a full planet terrain.
-- **Not yet built:** climbing walls and buildings, full terrain on other worlds, and per-limb hit reactions.
+- **Hit reactions:** the hero reacts by body part. Front hits lean the torso, heavy front hits snap the head, side hits flinch that arm, back hits arch the spine, and heavy low hits buckle that knee.
+- **Not yet built:** full terrain on other worlds, and monster-side hit zones (monsters still react as whole bodies).
 - **Quests:** the first quest (defeat wolves) is tracked on the HUD.
 - **Dialogue:** the village chief and the training-ground portal are wired up; other NPCs and systems from the design archive are not yet ported to the 3D build.
 - **Saves:** stored in browser local storage.
