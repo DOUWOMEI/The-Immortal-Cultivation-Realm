@@ -311,7 +311,7 @@ function createPlayerEntity() {
     dodge: null, dodgeCd: 0, iframes: 0, hurtT: 0, castCd: 0,
     down: false, lock: null,
     y: 0, vy: 0, crouch: false, held: null, holdT: 0, skipRelease: false, punchSide: 1, throwT: 0,
-    prone: false, proneK: 0, shakeT: 0, flying: false,
+    prone: false, proneK: 0, shakeT: 0, flying: false, mantle: null,
     pose: clonePose(RIG.IDLE),
   };
 }
@@ -535,7 +535,7 @@ const MOVES = {
   ] },
 };
 function startMove(name) {
-  if (mode !== 'local' || !pl || pl.down || pl.dodge || pl.action || pl.prone || dialogOpen || panelOpen) return false;
+  if (mode !== 'local' || !pl || pl.down || pl.dodge || pl.action || pl.prone || pl.mantle || dialogOpen || panelOpen) return false;
   const d = MOVES[name];
   if (pl.lock && !pl.lock.dead) pl.rot = Math.atan2(pl.lock.x - pl.x, pl.lock.z - pl.z);
   else faceNearestTarget(3.0);
@@ -546,6 +546,41 @@ function punch() {
   if (startMove(pl && pl.punchSide > 0 ? 'punchR' : 'punchL')) pl.punchSide = -pl.punchSide;
 }
 const FLY_CEILING = 80, FLY_CLIMB = 7.5, FLY_SINK = 7.5;
+// 支撑面：站在可攀爬岩石顶面上时返回顶面高度，否则为 0（地面）
+function floorAt(x, z, y) {
+  let f = 0;
+  for (const c of W3.colliders) {
+    if (!(c.h > 0)) continue;
+    if (Math.hypot(x - c.x, z - c.z) > c.r * 0.95) continue;
+    if (y >= c.h - 0.25 && c.h > f) f = c.h;
+  }
+  return f;
+}
+function startMantle() {
+  if (mode !== 'local' || !pl || pl.down || pl.flying || pl.prone || pl.dodge || pl.action || pl.mantle || pl.y > 0.001 || dialogOpen || panelOpen) return;
+  let best = null, bd = Infinity;
+  for (const c of W3.colliders) {
+    if (!(c.h > 0.4 && c.h <= 2.6)) continue;
+    const d = Math.hypot(c.x - pl.x, c.z - pl.z);
+    if (d < c.r + 1.0 && d < bd) { bd = d; best = c; }
+  }
+  if (!best) { toast('附近没有可攀爬的岩石'); return; }
+  pl.mantle = { c: best, t: 0, dur: 0.9, x0: pl.x, z0: pl.z };
+  pl.rot = Math.atan2(best.x - pl.x, best.z - pl.z);
+  pl.vx = pl.vz = 0;
+  toast('攀爬');
+}
+function updateMantle(dt) {
+  const m = pl.mantle;
+  m.t += dt;
+  const k = clamp(m.t / m.dur, 0, 1);
+  const e = k * k * (3 - 2 * k);
+  pl.x = m.x0 + (m.c.x - m.x0) * e;
+  pl.z = m.z0 + (m.c.z - m.z0) * e;
+  pl.y = m.c.h * e;
+  pl.vy = 0;
+  if (k >= 1) { pl.y = m.c.h; pl.mantle = null; toast('攀上岩石 · 可行走，走出边缘会落下'); }
+}
 function toggleFlight() {
   if (mode !== 'local' || !pl || pl.down || pl.prone || pl.action || pl.dodge || dialogOpen || panelOpen) return;
   if (pl.flying) {
@@ -786,6 +821,7 @@ function updatePlayer(dt) {
   pl.castCd = Math.max(0, pl.castCd - dt);
   if (pl.comboT > 0) { pl.comboT -= dt; if (pl.comboT <= 0) pl.combo = 0; }
   if (pl.down) return;
+  if (pl.mantle) { updateMantle(dt); return; }
   if (pl.lock && (pl.lock.dead || Math.hypot(pl.lock.x - pl.x, pl.lock.z - pl.z) > 30)) pl.lock = null;
   pl.crouch = !!keys['control'] && pl.y <= 0.001 && !pl.action && !pl.prone;
   pl.proneK += ((pl.prone ? 1 : 0) - pl.proneK) * Math.min(1, dt * 6);
@@ -821,11 +857,12 @@ function updatePlayer(dt) {
     pl.vz += (tz - pl.vz) * step;
   }
   pl.x += pl.vx * dt; pl.z += pl.vz * dt;
-  if (pl.flying) updateFlight(dt); else PHYS.stepVertical(pl, dt);
+  if (pl.flying) updateFlight(dt); else PHYS.stepVertical(pl, dt, undefined, floorAt(pl.x, pl.z, pl.y));
   if (pl.throwT > 0) pl.throwT -= dt;
 
   // 碰撞：障碍、NPC、妖兽
   for (const c of W3.colliders) {
+    if (c.h > 0 && pl.y >= c.h - 0.2) continue;   // 站在岩石顶上或从上方越过
     const cx = pl.x - c.x, cz = pl.z - c.z, cd = Math.hypot(cx, cz), min = c.r + 0.4;
     if (cd < min && cd > 1e-4) { pl.x += (cx / cd) * (min - cd); pl.z += (cz / cd) * (min - cd); }
   }
@@ -891,6 +928,7 @@ function targetPose(now) {
     if (pl.held) Object.assign(p, { armR: [-1.05, 0, 0.25], foreR: -0.9, armL: [-1.05, 0, -0.25], foreL: -0.9 });
     if (pl.throwT > 0) Object.assign(p, { armR: [-1.6, 0, 0.1], foreR: -0.1, armL: [-1.2, 0, -0.3], foreL: -0.4 });
     if (pl.flying) Object.assign(p, { bob: -0.1, lean: 0.55, legR: -0.5, shinR: 0.3, legL: -0.3, shinL: 0.4, armR: [-0.35, 0, 0.5], foreR: -0.15, armL: [-0.6, 0, -0.5], foreL: -0.9 });
+    if (pl.mantle) Object.assign(p, { bob: -0.2, lean: 0.25, legR: 0.9, shinR: 1.4, legL: 0.5, shinL: 1.0, armR: [-2.7, 0, 0.15], foreR: -0.2, armL: [-2.7, 0, -0.15], foreL: -0.2 });
     if (pl.y > 0.05) Object.assign(p, { bob: -0.02 + pl.y * 0.05, legR: 0.6, shinR: 0.9, legL: 0.3, shinL: 0.5, armR: [-1.1, 0, 0.3], foreR: -0.6, armL: [-0.9, 0, -0.3], foreL: -0.6 });
   }
   return p;
@@ -1227,6 +1265,7 @@ window.addEventListener('keydown', e => {
   else if (k === 'x') dodge();
   else if (k === 'z') toggleProne();
   else if (k === 'v') toggleFlight();
+  else if (k === 'b') startMantle();
   else if (k === 'q') headShake();
   else if (k === 'k') startMove('kick');
   else if (k === 'i') punch();
@@ -1326,7 +1365,7 @@ window.__xiu3d = {
   get mode() { return mode; }, get trans() { return !!trans; }, descend, ascend,
   get P() { return P; }, get pl() { return pl; }, get mons() { return mons; },
   enterScene, keys, cam, camera, interact, castFireball, startAttack, dodge, toggleLock,
-  jump, startMove, toggleProne, headShake, toggleFlight, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
+  jump, startMove, toggleProne, headShake, toggleFlight, startMantle, get colliders() { return W3.colliders; }, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
   beginNewGame, AREAS,
   get area() { return currentArea; }, renderer,
 };

@@ -11,12 +11,12 @@
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  // 竖直方向：y 为离地高度。落地时返回落地速度（负值），否则返回 0
-  function stepVertical(b, dt, gravity = GRAVITY) {
+  // 竖直方向：y 为离地高度，floor 为支撑面高度（默认地面）。落地时返回落地速度（负值），否则返回 0
+  function stepVertical(b, dt, gravity = GRAVITY, floor = 0) {
     b.vy -= gravity * dt;
     b.y += b.vy * dt;
-    if (b.y <= 0) {
-      b.y = 0;
+    if (b.y <= floor) {
+      b.y = floor;
       const landed = b.vy;
       b.vy = 0;
       return landed < -0.01 ? landed : 0;

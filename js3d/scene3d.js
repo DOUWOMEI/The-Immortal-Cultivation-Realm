@@ -135,7 +135,8 @@ function makeGrass(count, W, H, seed = 7) {
 /* ---------- 碰撞体登记 ---------- */
 class World3D {
   constructor(root) { this.root = root; this.colliders = []; }
-  addCollider(x, z, r) { this.colliders.push({ x, z, r }); }
+  // h > 0 表示可攀爬的顶面高度（岩石）；h = 0 表示不可站立的实体障碍
+  addCollider(x, z, r, h = 0) { this.colliders.push({ x, z, r, h }); }
 }
 
 /* ---------- 房屋（墙体 + 金字塔屋顶 + 发光窗户） ---------- */
@@ -198,7 +199,7 @@ function addRock(world, x, z, s = 1, seed = 0) {
   m.scale.set(1, 0.7 + r() * 0.4, 1);
   m.castShadow = true; m.receiveShadow = true;
   world.root.add(m);
-  world.addCollider(x, z, 0.8 * s);
+  world.addCollider(x, z, 0.8 * s, 1.1 * s);
 }
 
 /* ---------- 石灯（发光 + 点光源） ---------- */
