@@ -635,6 +635,17 @@ function damageMonster(m, res, opt) {
   m.hp -= res.dmg;
   m.state = 'stagger';
   m.timer = opt.stun || 0.25;
+  {
+    // 精灵分区受击：妖兽是二维立绘，无法做肢体动画，按攻击方向做正面/侧面/背面三种反应
+    const fx = Math.sin(m.rot), fz = Math.cos(m.rot);
+    const ax = -(opt.dirX || 0), az = -(opt.dirZ || 0);   // 攻击者方向
+    const len = Math.hypot(ax, az) || 1;
+    const front = (fx * ax + fz * az) / len;
+    const side = (fx * az - fz * ax) / len;               // 正 = 攻击来自妖兽的左侧
+    if (Math.abs(side) > 0.5) m.tilt = clamp(side, -1, 1) * 0.28;   // 侧面：立绘向受击方向倾斜
+    else if (front < -0.5) m.tilt = 0.12;                           // 背面：向前扑倒
+    else m.tilt = -0.08 * Math.sign(front || 1);                    // 正面：后仰
+  }
   m.hitDone = false;
   m.tell.visible = false;
   m.flash = 0.14;
@@ -1041,6 +1052,9 @@ function updateMonsters(dt) {
     const squash = m.state === 'windup' ? 0.1 * (1 - m.timer / 0.8) : m.state === 'strike' ? -0.06 : 0;
     body.position.y = Math.sin(t * 3 + m.sx) * 0.03 - squash * 0.5;
     body.scale.y = (body.userData.baseY || m.beast.height) * (1 - squash);
+    const tl = m.tilt || 0;
+    body.material.rotation += (tl - body.material.rotation) * Math.min(1, dt * 10);
+    m.tilt = tl * Math.exp(-dt * 6);
     m.bar.material.color.set(m.hp / m.maxHp < 0.3 ? 0xff5a5a : 0xe5484d);
   }
 }
@@ -1660,7 +1674,7 @@ requestAnimationFrame(frame);
 window.__xiu3d = {
   get mode() { return mode; }, get trans() { return !!trans; }, descend, ascend,
   get P() { return P; }, get pl() { return pl; }, get mons() { return mons; },
-  enterScene, keys, cam, camera, interact, hurtPlayer, castFireball, startAttack, dodge, toggleLock,
+  enterScene, keys, cam, camera, interact, hurtPlayer, damageMonster, castFireball, startAttack, dodge, toggleLock,
   jump, startMove, toggleProne, headShake, toggleFlight, startMantle, launchSpace, returnFromSpace, SPACE, MOON, PLANET, get colliders() { return W3.colliders; }, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
   beginNewGame, AREAS,
   get area() { return currentArea; }, renderer,
