@@ -336,29 +336,28 @@ function updatePlanetCamera(dt) {
 /* ---------- 区域 ---------- */
 // 云岚星地表：陨石坑（碗状坑底 + 环形坑壁）叠加缓坡起伏，单位米
 function makeMoonHeight() {
-  // 云岚星：陨石坑（网格索引加速）+ 起伏 + 球面下垂（真实半径 MOON.R，凸起星球表面）
-  const r = SC.rng(2026);
-  const CELL = 25, N = 18000;
-  const grid = new Map();
-  for (let i = 0; i < N; i++) {
-    const c = { x: (r() - 0.5) * 5000, z: (r() - 0.5) * 5000, R: 3 + r() * 12, depth: 0.6 + r() * 1.8 };
-    const reach = c.R * 1.25;
-    for (let gx = Math.floor((c.x - reach) / CELL); gx <= Math.floor((c.x + reach) / CELL); gx++) {
-      for (let gz = Math.floor((c.z - reach) / CELL); gz <= Math.floor((c.z + reach) / CELL); gz++) {
-        const k = gx + ',' + gz;
-        if (!grid.has(k)) grid.set(k, []);
-        grid.get(k).push(c);
-      }
-    }
-  }
+  // 云岚星：陨石坑由每个 25 m 格子的哈希决定（无需全局列表，可延伸到任意大小）
+  // + 起伏 + 球面下垂（真实半径 MOON.R，凸起星球表面）
+  const CELL = 25;
+  const hash = (ix, iz, salt) => {
+    let h = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263) ^ Math.imul(salt, 2147483629);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  // 每格约 0.45 个陨石坑；半径最大 15 m < 格宽，因此只需检查相邻 3×3 格
+  const craterIn = (gx, gz, x, z) => {
+    if (hash(gx, gz, 1) >= 0.45) return 0;
+    const cx = (gx + hash(gx, gz, 2)) * CELL, cz = (gz + hash(gx, gz, 3)) * CELL;
+    const R = 3 + hash(gx, gz, 4) * 12, depth = 0.6 + hash(gx, gz, 5) * 1.8;
+    const d = Math.hypot(x - cx, z - cz) / R;
+    if (d < 1) return -depth * (1 - d * d);
+    if (d < 1.25) return depth * 0.22 * (1 - (d - 1) / 0.25);
+    return 0;
+  };
   return (x, z) => {
     let h = 0.5 * Math.sin(0.09 * x + 1.3) * Math.cos(0.07 * z) + 0.3 * Math.sin(0.21 * x - 0.17 * z) + 0.2 * Math.sin(0.45 * z + 0.7 * x);
-    const list = grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL));
-    if (list) for (const c of list) {
-      const d = Math.hypot(x - c.x, z - c.z) / c.R;
-      if (d < 1) h -= c.depth * (1 - d * d);
-      else if (d < 1.25) h += c.depth * 0.22 * (1 - (d - 1) / 0.25);
-    }
+    const gx0 = Math.floor(x / CELL), gz0 = Math.floor(z / CELL);
+    for (let gx = gx0 - 1; gx <= gx0 + 1; gx++) for (let gz = gz0 - 1; gz <= gz0 + 1; gz++) h += craterIn(gx, gz, x, z);
     // 球面下垂：离出发点越远，地面按 x²+z² / 2R 下降（凸面星球）
     h -= (x * x + z * z) / (2 * MOON.R);
     return h;
@@ -415,7 +414,7 @@ const AREAS = {
     name: '云岚星', sub: '荒原 · 陨石坑地带',
     chunked: true,
     monsters: ['wolf', 'boar', 'snake'],
-    W: 5000, H: 5000, spawn: [0, 0],
+    W: 20000, H: 20000, spawn: [0, 0],
     colors: { grassA: 0x7d8790, grassB: 0x9aa3aa, road: 0x6d737a, plaza: 0x8c949c },
     grass: 0,
     height: makeMoonHeight(),
