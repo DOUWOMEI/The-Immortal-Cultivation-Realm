@@ -61,6 +61,31 @@ sun.shadow.camera.top = 42; sun.shadow.camera.bottom = -42;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 160;
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
+
+/* ---------- 昼夜循环（仅本地场景）：太阳高度由时间决定，影响光照与天空 ---------- */
+const BASE_SUN_DIR = SUN_DIR.clone();
+const BASE_SUN_INTENSITY = sun.intensity, BASE_HEMI_INTENSITY = hemi.intensity;
+const DAY_SECONDS = 600;              // 游戏内一昼夜的真实秒数
+let timeOfDay = 0.3;                  // 0 = 午夜，0.5 = 正午
+let sunIsLocal = false;
+function applySunForTime() {
+  const a = timeOfDay * Math.PI * 2 - Math.PI / 2;   // 0→-90°(午夜)，0.5→+90°(正午)
+  const elev = Math.sin(a);
+  const horiz = Math.cos(a);
+  SUN_DIR.set(0.55 * horiz, elev, 0.36 * horiz).normalize();
+  sun.intensity = BASE_SUN_INTENSITY * clamp(elev * 4, 0, 1);
+  hemi.intensity = BASE_HEMI_INTENSITY * (0.25 + 0.75 * clamp(0.5 + elev, 0, 1));
+  sky.material.uniforms.sunDir.value.copy(SUN_DIR);
+  sunIsLocal = true;
+}
+function restoreBaseSun() {
+  if (!sunIsLocal) return;
+  SUN_DIR.copy(BASE_SUN_DIR);
+  sun.intensity = BASE_SUN_INTENSITY;
+  hemi.intensity = BASE_HEMI_INTENSITY;
+  sky.material.uniforms.sunDir.value.copy(SUN_DIR);
+  sunIsLocal = false;
+}
 const embers = SC.makeEmbers(260);
 scene.add(embers);
 PLANET.build(scene);
@@ -1726,6 +1751,8 @@ function frame(now) {
   let dt = raw;
   if (hitstop > 0) { hitstop -= raw; dt = 0; }   // 命中停顿：世界冻结片刻，增强打击感
   if (started) {
+    if (mode === 'local' && !trans) { timeOfDay = (timeOfDay + raw / DAY_SECONDS) % 1; applySunForTime(); }
+    else restoreBaseSun();
     if (trans) stepTrans();
     else if (mode === 'planet') updatePlanetCamera(raw);
     else if (mode === 'space') updateSpace(raw);
@@ -1752,6 +1779,7 @@ window.__xiu3d = {
   get P() { return P; }, get pl() { return pl; }, get mons() { return mons; },
   enterScene, keys, cam, camera, interact, hurtPlayer, damageMonster, groundAt: (x, z) => SC.groundHeight(x, z), castFireball, startAttack, dodge, toggleLock,
   jump, startMove, toggleProne, headShake, toggleFlight, startMantle, launchSpace, returnFromSpace, SPACE, MOON, PLANET, get colliders() { return W3.colliders; }, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
+  get timeOfDay() { return timeOfDay; }, setTimeOfDay(t) { timeOfDay = ((t % 1) + 1) % 1; }, get sunIntensity() { return sun.intensity; }, get hemiIntensity() { return hemi.intensity; },
   beginNewGame, AREAS, get chunkCount() { return chunkMap.size; }, streamChunks,
   get area() { return currentArea; }, renderer,
 };
