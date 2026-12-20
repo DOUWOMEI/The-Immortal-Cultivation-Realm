@@ -731,10 +731,48 @@ function punch() {
   if (startMove(pl && pl.punchSide > 0 ? 'punchR' : 'punchL')) pl.punchSide = -pl.punchSide;
 }
 const FLY_CEILING = 80, FLY_CLIMB = 7.5, FLY_SINK = 7.5;
-// 支撑面：站在可攀爬岩石顶面上时返回顶面高度，否则为 0（地面）
+// 矩形体块（房屋）的几何工具：rect.rot 为绕 Y 轴的旋转角，与 three.js 一致
+const BODY_R = 0.4;
+function rectLocal(c, x, z) {
+  const dx = x - c.x, dz = z - c.z, co = Math.cos(c.rect.rot), si = Math.sin(c.rect.rot);
+  return { lx: dx * co - dz * si, lz: dx * si + dz * co };
+}
+function rectWorld(c, lx, lz) {
+  const co = Math.cos(c.rect.rot), si = Math.sin(c.rect.rot);
+  return { x: c.x + lx * co + lz * si, z: c.z - lx * si + lz * co };
+}
+function insideRect(c, x, z) {
+  const { lx, lz } = rectLocal(c, x, z);
+  return Math.abs(lx) < c.rect.hw && Math.abs(lz) < c.rect.hd;
+}
+// 身体不能穿过墙体：把角色沿最小穿透轴推出矩形（含身体半径）
+function pushOutRect(p, c) {
+  const { lx, lz } = rectLocal(c, p.x, p.z);
+  const hw = c.rect.hw + BODY_R, hd = c.rect.hd + BODY_R;
+  if (Math.abs(lx) >= hw || Math.abs(lz) >= hd) return;
+  const penX = hw - Math.abs(lx), penZ = hd - Math.abs(lz);
+  let ax = 0, az = 0;
+  if (penX < penZ) ax = (lx >= 0 ? 1 : -1) * penX; else az = (lz >= 0 ? 1 : -1) * penZ;
+  const co = Math.cos(c.rect.rot), si = Math.sin(c.rect.rot);
+  p.x += ax * co + az * si;
+  p.z += -ax * si + az * co;
+}
+// 攀上平台的落点：矩形内侧 0.5 m 处、离角色最近的点
+function rectTopTarget(c, x, z) {
+  const { lx, lz } = rectLocal(c, x, z);
+  const inset = 0.5;
+  return rectWorld(c,
+    clamp(lx, -(c.rect.hw - inset), c.rect.hw - inset),
+    clamp(lz, -(c.rect.hd - inset), c.rect.hd - inset));
+}
+// 支撑面：站在平台或岩石顶面上时返回顶面高度，否则为 0（地面）
 function floorAt(x, z, y) {
   let f = 0;
   for (const c of W3.colliders) {
+    if (c.rect) {
+      if (y >= c.h - 0.25 && c.h > f && insideRect(c, x, z)) f = c.h;
+      continue;
+    }
     if (!(c.h > 0)) continue;
     if (Math.hypot(x - c.x, z - c.z) > c.r * 0.95) continue;
     if (y >= c.h - 0.25 && c.h > f) f = c.h;
@@ -745,13 +783,18 @@ function startMantle() {
   if (mode !== 'local' || !pl || pl.down || pl.flying || pl.prone || pl.dodge || pl.action || pl.mantle || pl.y > 0.001 || dialogOpen || panelOpen) return;
   let best = null, bd = Infinity;
   for (const c of W3.colliders) {
-    if (!(c.h > 0.4 && c.h <= 2.6)) continue;
-    const d = Math.hypot(c.x - pl.x, c.z - pl.z);
-    if (d < c.r + 1.0 && d < bd) { bd = d; best = c; }
+    if (!(c.h > 0.4 && c.h <= (c.rect ? 4.2 : 2.6))) continue;
+    let d;
+    if (c.rect) {
+      const { lx, lz } = rectLocal(c, pl.x, pl.z);
+      d = Math.hypot(Math.max(0, Math.abs(lx) - c.rect.hw), Math.max(0, Math.abs(lz) - c.rect.hd));
+    } else d = Math.hypot(c.x - pl.x, c.z - pl.z) - c.r;
+    if (d < 1.0 && d < bd) { bd = d; best = c; }
   }
-  if (!best) { toast('附近没有可攀爬的岩石'); return; }
-  pl.mantle = { c: best, t: 0, dur: 0.9, x0: pl.x, z0: pl.z };
-  pl.rot = Math.atan2(best.x - pl.x, best.z - pl.z);
+  if (!best) { toast('附近没有可攀爬的岩石或平台'); return; }
+  const tgt = best.rect ? rectTopTarget(best, pl.x, pl.z) : { x: best.x, z: best.z };
+  pl.mantle = { c: best, t: 0, dur: 1.2, x0: pl.x, z0: pl.z, tx: tgt.x, tz: tgt.z };
+  pl.rot = Math.atan2(tgt.x - pl.x, tgt.z - pl.z);
   pl.vx = pl.vz = 0;
   toast('攀爬');
 }
@@ -759,12 +802,17 @@ function updateMantle(dt) {
   const m = pl.mantle;
   m.t += dt;
   const k = clamp(m.t / m.dur, 0, 1);
-  const e = k * k * (3 - 2 * k);
-  pl.x = m.x0 + (m.c.x - m.x0) * e;
-  pl.z = m.z0 + (m.c.z - m.z0) * e;
-  pl.y = m.c.h * e;
+  // 前半段：贴着墙面或岩石升高；后半段：水平移到顶面落点
+  const up = clamp(k * 2, 0, 1), across = clamp((k - 0.5) * 2, 0, 1);
+  const e1 = up * up * (3 - 2 * up), e2 = across * across * (3 - 2 * across);
+  pl.y = m.c.h * e1;
+  pl.x = m.x0 + (m.tx - m.x0) * e2;
+  pl.z = m.z0 + (m.tz - m.z0) * e2;
   pl.vy = 0;
-  if (k >= 1) { pl.y = m.c.h; pl.mantle = null; toast('攀上岩石 · 可行走，走出边缘会落下'); }
+  if (k >= 1) {
+    pl.y = m.c.h; pl.mantle = null;
+    toast(m.c.rect ? '攀上平台 · 走出边缘会落下' : '攀上岩石 · 可行走，走出边缘会落下');
+  }
 }
 function toggleFlight() {
   if (mode !== 'local' || !pl || pl.down || pl.prone || pl.action || pl.dodge || dialogOpen || panelOpen) return;
@@ -1052,6 +1100,11 @@ function updatePlayer(dt) {
 
   // 碰撞：障碍、NPC、妖兽
   for (const c of W3.colliders) {
+    if (c.rect) {
+      if (pl.y >= c.h - 0.2 && insideRect(c, pl.x, pl.z)) continue;   // 站在平台上
+      pushOutRect(pl, c);
+      continue;
+    }
     if (c.h > 0 && pl.y >= c.h - 0.2) continue;   // 站在岩石顶上或从上方越过
     const cx = pl.x - c.x, cz = pl.z - c.z, cd = Math.hypot(cx, cz), min = c.r + 0.4;
     if (cd < min && cd > 1e-4) { pl.x += (cx / cd) * (min - cd); pl.z += (cz / cd) * (min - cd); }

@@ -136,7 +136,8 @@ function makeGrass(count, W, H, seed = 7) {
 class World3D {
   constructor(root) { this.root = root; this.colliders = []; }
   // h > 0 表示可攀爬的顶面高度（岩石）；h = 0 表示不可站立的实体障碍
-  addCollider(x, z, r, h = 0) { this.colliders.push({ x, z, r, h }); }
+  // rect（可选）：{ hw, hd, rot } 矩形体块，用于房屋的精确墙体与平顶碰撞
+  addCollider(x, z, r, h = 0, rect = null) { this.colliders.push({ x, z, r, h, rect }); }
 }
 
 /* ---------- 房屋（墙体 + 金字塔屋顶 + 发光窗户） ---------- */
@@ -148,12 +149,18 @@ function addHouse(world, x, z, { w = 6, d = 5, h = 3.2, wall = 0xd9c9a3, roof = 
   const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(wall, { roughness: 0.9 }));
   walls.position.y = h / 2; walls.castShadow = true; walls.receiveShadow = true;
   g.add(walls);
-  const roofMesh = new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w, d) / 2 * 0.78, h * 0.7, 4, 1), mat(roof, { roughness: 0.6 }));
-  roofMesh.rotation.y = Math.PI / 4;
-  roofMesh.scale.set(w / Math.max(w, d) * 1.08, 1, d / Math.max(w, d) * 1.08);
-  roofMesh.position.y = h + h * 0.35;
-  roofMesh.castShadow = true;
-  g.add(roofMesh);
+  // 平顶露台：屋顶是可站立的平台，四周矮栏（可攀爬）
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.25, d + 0.2), mat(roof, { roughness: 0.6 }));
+  slab.position.y = h + 0.125; slab.castShadow = true; slab.receiveShadow = true;
+  g.add(slab);
+  const railMat = mat(roof, { roughness: 0.6 });
+  const rail = (bw, bd, px, pz) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.5, bd), railMat);
+    m.position.set(px, h + 0.5, pz); m.castShadow = true;
+    g.add(m);
+  };
+  rail(w + 0.2, 0.16, 0, d / 2 + 0.02); rail(w + 0.2, 0.16, 0, -d / 2 - 0.02);
+  rail(0.16, d + 0.2, w / 2 + 0.02, 0); rail(0.16, d + 0.2, -w / 2 - 0.02, 0);
   const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.1), mat(0x4a2f1c, { roughness: 0.8 }));
   door.position.set(0, 0.95, d / 2 + 0.03);
   g.add(door);
@@ -166,7 +173,7 @@ function addHouse(world, x, z, { w = 6, d = 5, h = 3.2, wall = 0xd9c9a3, roof = 
     }
   }
   world.root.add(g);
-  world.addCollider(x, z, Math.max(w, d) * 0.55);
+  world.addCollider(x, z, Math.max(w, d) * 0.55, h, { hw: w / 2, hd: d / 2, rot });
   return g;
 }
 
