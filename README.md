@@ -33,6 +33,9 @@ node tests/run.js
 | Q | Head shake (gesture) |
 | V | Sword flight on or off (Space climbs, Ctrl descends, ceiling 80 m) |
 | B | Climb onto a nearby rock (walk off the edge to drop down) |
+| L | From the Earth view: launch into space (free flight with Newtonian thrust) |
+| T | Warp (×40) while in space |
+| G | In space, within about 300 km of Earth: return to the Earth view |
 | Tab | Lock on to the nearest beast |
 | 1 | Fireball (costs mana, short cooldown) |
 | E | Talk to an NPC, or use a portal |
@@ -46,7 +49,8 @@ node tests/run.js
 - **Combat:** beasts wander, aggro, chase, telegraph attacks, drop items and stones, and respawn. Thrown objects deal impact damage from kinetic energy (½·mass·speed²); objects take damage too and break.
 - **Physics:** gravity, jumps, landings and projectile motion are integrated per frame (`js3d/physics.js`, unit-tested in `tests/run.js`).
 - **Climbing:** boulders up to about 2.6 m are climbable by mantling (B). Houses and trees are not yet climbable.
-- **Not yet built:** climbing walls and buildings, travel into space (leaving the planet, other planets), and per-limb hit reactions.
+- **Space:** launch from orbit with L. Newtonian thrust (W/A/S/D, Space and Ctrl for radial up and down, Shift to boost, X to brake). Earth and the second world 云岚星 exert gravity and are hard surfaces. Landing on 云岚星 is not yet open.
+- **Not yet built:** climbing walls and buildings, landing on other worlds, and per-limb hit reactions.
 - **Quests:** the first quest (defeat wolves) is tracked on the HUD.
 - **Dialogue:** the village chief and the training-ground portal are wired up; other NPCs and systems from the design archive are not yet ported to the 3D build.
 - **Saves:** stored in browser local storage.
