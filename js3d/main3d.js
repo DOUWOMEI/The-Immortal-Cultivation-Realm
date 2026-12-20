@@ -381,13 +381,31 @@ function streamChunks() {
       const x0 = -A.W / 2 + i * CHUNK.size, z0 = -A.H / 2 + j * CHUNK.size;
       const mesh = SC.makeGroundChunk(x0, z0, CHUNK.size, CHUNK.seg, A.colors);
       worldRoot.add(mesh);
-      chunkMap.set(key, { i, j, mesh });
+      // 本块的岩石：由块坐标决定的确定性随机，离开视野后随块卸载
+      const group = new THREE.Group();
+      const before = W3.colliders.length;
+      const proxy = { root: group, addCollider: (...args) => W3.addCollider(...args) };
+      if (A.rocksPerChunk) {
+        const r = SC.rng(i * 7919 + j * 104729 + 1000);
+        const n = Math.floor(r() * (2 * A.rocksPerChunk + 1));   // 均值为 rocksPerChunk
+        for (let k = 0; k < n; k++) {
+          const x = x0 + r() * CHUNK.size, z = z0 + r() * CHUNK.size;
+          if (Math.hypot(x, z) < 12) continue;
+          SC.addRock(proxy, x, z, 0.8 + r() * 1.6, (i * 131 + j) * 16 + k + 300);
+        }
+      }
+      worldRoot.add(group);
+      chunkMap.set(key, { i, j, mesh, group, colliders: W3.colliders.slice(before) });
     }
   }
   for (const [key, c] of chunkMap) {
     if (Math.abs(c.i - ci) > R + 1 || Math.abs(c.j - cj) > R + 1) {
       worldRoot.remove(c.mesh);
       c.mesh.geometry.dispose();
+      worldRoot.remove(c.group);
+      c.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+      const gone = new Set(c.colliders);
+      W3.colliders = W3.colliders.filter(o => !gone.has(o));
       chunkMap.delete(key);
     }
   }
@@ -401,14 +419,8 @@ const AREAS = {
     colors: { grassA: 0x7d8790, grassB: 0x9aa3aa, road: 0x6d737a, plaza: 0x8c949c },
     grass: 0,
     height: makeMoonHeight(),
-    build(w) {
-      const r = SC.rng(91);
-      for (let i = 0; i < 500; i++) {
-        const x = (r() - 0.5) * 4990, z = (r() - 0.5) * 4990;
-        if (Math.hypot(x, z) < 12) continue;
-        SC.addRock(w, x, z, 0.8 + r() * 1.6, i + 300);
-      }
-    },
+    rocksPerChunk: 1,   // 每块平均岩石数（流式加载）
+    build() {},
   },
   village: {
     name: '新手村', sub: '出生地 · 此处安全',

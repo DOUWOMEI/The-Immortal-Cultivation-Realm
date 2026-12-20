@@ -53,9 +53,9 @@ node tests/run.js
 - **Space:** launch from orbit with L. Newtonian thrust (W/A/S/D, Space and Ctrl for radial up and down, Shift to boost, X to brake). Earth and the second world 云岚星 exert gravity and are hard surfaces. Landing on 云岚星 opens a grey wasteland area (rocks, craters, no monsters yet). It is a 5 × 5 km cratered plain with about 5 m of relief and rocks. The ground curves away from the landing point on a 2,500 km radius (about 0.8 m drop at 2 km, 5 m at 5 km).
 - **Hit reactions:** the hero reacts by body part. Front hits lean the torso, heavy front hits snap the head, side hits flinch that arm, back hits arch the spine, and heavy low hits buckle that knee.
 - **Monsters:** they are 2D sprites, so they cannot have limb animation. They react by direction instead: a side hit tilts the sprite toward the impact, a front hit recoils, and a back hit staggers it.
-- **Planet terrain (done):** 云岚星's plain streams in 50 m chunks, keeping a 9 × 9 window (450 m) around the hero loaded. The 500 rocks are not streamed yet.
+- **Planet terrain (done):** 云岚星's plain streams in 50 m chunks, keeping a 9 × 9 window (450 m) around the hero loaded. Rocks stream with their chunks, about one per chunk on average, so they load and unload as you move.
 - **Monsters on 云岚星:** six wolves, boars, and snakes spawn around the landing point. They use the same fighting and hit reactions as elsewhere.
-- **Not yet built:** terrain beyond the 5 km plain, and streaming for rocks.
+- **Not yet built:** terrain beyond the 5 km plain.
 - **Quests:** the first quest (defeat wolves) is tracked on the HUD.
 - **Dialogue:** the village chief and the training-ground portal are wired up; other NPCs and systems from the design archive are not yet ported to the 3D build.
 - **Saves:** stored in browser local storage.
