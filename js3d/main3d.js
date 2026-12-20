@@ -311,7 +311,7 @@ function createPlayerEntity() {
     dodge: null, dodgeCd: 0, iframes: 0, hurtT: 0, castCd: 0,
     down: false, lock: null,
     y: 0, vy: 0, crouch: false, held: null, holdT: 0, skipRelease: false, punchSide: 1, throwT: 0,
-    prone: false, proneK: 0, shakeT: 0,
+    prone: false, proneK: 0, shakeT: 0, flying: false,
     pose: clonePose(RIG.IDLE),
   };
 }
@@ -545,6 +545,25 @@ function startMove(name) {
 function punch() {
   if (startMove(pl && pl.punchSide > 0 ? 'punchR' : 'punchL')) pl.punchSide = -pl.punchSide;
 }
+const FLY_CEILING = 80, FLY_CLIMB = 7.5, FLY_SINK = 7.5;
+function toggleFlight() {
+  if (mode !== 'local' || !pl || pl.down || pl.prone || pl.action || pl.dodge || dialogOpen || panelOpen) return;
+  if (pl.flying) {
+    pl.flying = false;
+    toast('收剑落地');
+  } else {
+    pl.flying = true; pl.vy = 3; pl.crouch = false;
+    toast('御剑飞行 · Space 升 · Ctrl 降 · V 收剑');
+  }
+}
+function updateFlight(dt) {
+  const up = keys[' '] ? FLY_CLIMB : 0, down = keys['control'] ? FLY_SINK : 0;
+  const target = up - down;
+  pl.vy += (target - pl.vy) * Math.min(1, dt * 4);
+  pl.y = clamp(pl.y + pl.vy * dt, 0, FLY_CEILING);
+  if (pl.y <= 0 && pl.vy <= 0.05 && !keys[' ']) { pl.y = 0; pl.vy = 0; pl.flying = false; toast('落地'); }
+  if (pl.y >= FLY_CEILING) pl.vy = Math.min(pl.vy, 0);
+}
 function toggleProne() {
   if (mode !== 'local' || !pl || pl.down || pl.y > 0.001 || pl.action || pl.dodge || dialogOpen || panelOpen) return;
   pl.prone = !pl.prone;
@@ -557,7 +576,7 @@ function headShake() {
 }
 function jump() {
   if (mode !== 'local' || !pl || pl.down || pl.dodge || dialogOpen || panelOpen) return;
-  if (pl.y > 0.001 || pl.crouch || pl.prone) return;
+  if (pl.y > 0.001 || pl.crouch || pl.prone || pl.flying) return;
   pl.vy = 8.5;
   pl.action = null; pl.buffered = false;
 }
@@ -802,7 +821,7 @@ function updatePlayer(dt) {
     pl.vz += (tz - pl.vz) * step;
   }
   pl.x += pl.vx * dt; pl.z += pl.vz * dt;
-  PHYS.stepVertical(pl, dt);
+  if (pl.flying) updateFlight(dt); else PHYS.stepVertical(pl, dt);
   if (pl.throwT > 0) pl.throwT -= dt;
 
   // 碰撞：障碍、NPC、妖兽
@@ -871,6 +890,7 @@ function targetPose(now) {
     if (pl.crouch) Object.assign(p, { bob: -0.36, lean: 0.4, legR: -0.95, shinR: 1.5, legL: -0.95, shinL: 1.5, armR: [-0.3, 0, -0.2], armL: [-0.3, 0, 0.2] });
     if (pl.held) Object.assign(p, { armR: [-1.05, 0, 0.25], foreR: -0.9, armL: [-1.05, 0, -0.25], foreL: -0.9 });
     if (pl.throwT > 0) Object.assign(p, { armR: [-1.6, 0, 0.1], foreR: -0.1, armL: [-1.2, 0, -0.3], foreL: -0.4 });
+    if (pl.flying) Object.assign(p, { bob: -0.1, lean: 0.55, legR: -0.5, shinR: 0.3, legL: -0.3, shinL: 0.4, armR: [-0.35, 0, 0.5], foreR: -0.15, armL: [-0.6, 0, -0.5], foreL: -0.9 });
     if (pl.y > 0.05) Object.assign(p, { bob: -0.02 + pl.y * 0.05, legR: 0.6, shinR: 0.9, legL: 0.3, shinL: 0.5, armR: [-1.1, 0, 0.3], foreR: -0.6, armL: [-0.9, 0, -0.3], foreL: -0.6 });
   }
   return p;
@@ -957,7 +977,7 @@ function updateCamera(dt) {
   const lz = t ? (pl.z + t.z) / 2 : pl.z;
   const lk = Math.min(1, dt * 9);
   cam.look.x += (lx - cam.look.x) * lk;
-  cam.look.y += (1.5 - cam.look.y) * lk;
+  cam.look.y += ((1.5 + pl.y) - cam.look.y) * lk;
   cam.look.z += (lz - cam.look.z) * lk;
   const dist = cam.dist + (t ? 1.2 : 0);
   const off = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)).multiplyScalar(dist);
@@ -1206,6 +1226,7 @@ window.addEventListener('keydown', e => {
   else if (k === ' ') jump();
   else if (k === 'x') dodge();
   else if (k === 'z') toggleProne();
+  else if (k === 'v') toggleFlight();
   else if (k === 'q') headShake();
   else if (k === 'k') startMove('kick');
   else if (k === 'i') punch();
@@ -1305,7 +1326,7 @@ window.__xiu3d = {
   get mode() { return mode; }, get trans() { return !!trans; }, descend, ascend,
   get P() { return P; }, get pl() { return pl; }, get mons() { return mons; },
   enterScene, keys, cam, camera, interact, castFireball, startAttack, dodge, toggleLock,
-  jump, startMove, toggleProne, headShake, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
+  jump, startMove, toggleProne, headShake, toggleFlight, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
   beginNewGame, AREAS,
   get area() { return currentArea; }, renderer,
 };
