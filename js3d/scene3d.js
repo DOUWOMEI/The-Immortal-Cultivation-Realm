@@ -453,6 +453,7 @@ function artMaterial(key) {
 function artSprite(key, h) {
   const sp = new THREE.Sprite(artMaterial(key));
   sp.center.set(0.5, 0);
+  sp.userData.baseY = h;
   const apply = aspect => sp.scale.set(h * aspect, h, 1);
   const tex = _texCache[key];
   const known = tex && tex.image && tex.image.naturalWidth ? tex.image.naturalWidth / tex.image.naturalHeight : null;

@@ -215,5 +215,32 @@ ok(true, 'root roll stays within 1–5 elements');
   ok(!fs.existsSync(path.join(ue, '.git')), 'no nested git repository inside UE5/');
 }
 
+// ---- 物理核心（js3d/physics.js，纯函数） ----
+{
+  const PHYS = require(path.join(root, 'js3d/physics.js'));
+  // 跳跃：竖直初速 8.5 m/s，重力 22 m/s²，顶点高度 ≈ v²/2g
+  const j = { y: 0, vy: 8.5 };
+  let apex = 0;
+  for (let i = 0; i < 600; i++) { PHYS.stepVertical(j, 1 / 60); apex = Math.max(apex, j.y); }
+  // 半隐式欧拉积分有约 4% 的离散误差（dt=1/60），容差取 0.1 m
+  ok(Math.abs(apex - (8.5 * 8.5) / (2 * PHYS.GRAVITY)) < 0.1, 'jump apex matches v^2/2g within integration error');
+  eq(j.y, 0, 'body rests on the ground after landing');
+  // 落地：从 2 m 落下应返回负的落地速度
+  const f = { y: 2, vy: 0 };
+  let landed = 0;
+  for (let i = 0; i < 600 && !landed; i++) landed = PHYS.stepVertical(f, 1 / 60);
+  ok(landed < -8 && landed > -10, 'fall from 2 m lands near -9.4 m/s');
+  // 冲击伤害：动能成比例，且至少 1 点
+  ok(PHYS.impactDamage(5, 20) > PHYS.impactDamage(5, 10) * 3.9, 'impact damage scales with speed squared');
+  ok(PHYS.impactDamage(30, 12) > PHYS.impactDamage(5, 12) * 5.9, 'impact damage scales with mass');
+  eq(PHYS.impactDamage(0.01, 0.01), 1, 'impact damage has a minimum of 1');
+  // 投掷初速：蓄力越久越快，封顶
+  ok(PHYS.throwSpeed(0) === PHYS.THROW_MIN && PHYS.throwSpeed(99) === PHYS.THROW_MAX, 'throw speed is clamped to the charge range');
+  ok(PHYS.throwSpeed(0.6) > PHYS.throwSpeed(0.2), 'longer charge throws faster');
+  // 圆形碰撞推出
+  const q = { x: 0.2, z: 0 };
+  ok(PHYS.pushOutCircle(q, 0, 0, 1) && Math.abs(Math.hypot(q.x, q.z) - 1) < 1e-9, 'circle collision pushes the body to the surface');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
