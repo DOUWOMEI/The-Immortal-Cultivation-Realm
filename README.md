@@ -50,10 +50,10 @@ node tests/run.js
 - **Combat:** beasts wander, aggro, chase, telegraph attacks, drop items and stones, and respawn. Thrown objects deal impact damage from kinetic energy (½·mass·speed²); objects take damage too and break.
 - **Physics:** gravity, jumps, landings and projectile motion are integrated per frame (`js3d/physics.js`, unit-tested in `tests/run.js`).
 - **Climbing:** boulders up to about 2.6 m are climbable by mantling (B). Houses and trees are not yet climbable.
-- **Space:** launch from orbit with L. Newtonian thrust (W/A/S/D, Space and Ctrl for radial up and down, Shift to boost, X to brake). Earth and the second world 云岚星 exert gravity and are hard surfaces. Landing on 云岚星 opens a grey wasteland area (rocks, craters, no monsters yet). It is a 120 × 90 m patch with about 5 m of relief, not the full planet surface.
+- **Space:** launch from orbit with L. Newtonian thrust (W/A/S/D, Space and Ctrl for radial up and down, Shift to boost, X to brake). Earth and the second world 云岚星 exert gravity and are hard surfaces. Landing on 云岚星 opens a grey wasteland area (rocks, craters, no monsters yet). It is a 600 × 600 m cratered plain with about 5 m of relief, with rocks and a hazy horizon. You can walk across it, but it is not yet a curved planet.
 - **Hit reactions:** the hero reacts by body part. Front hits lean the torso, heavy front hits snap the head, side hits flinch that arm, back hits arch the spine, and heavy low hits buckle that knee.
 - **Monsters:** they are 2D sprites, so they cannot have limb animation. They react by direction instead: a side hit tilts the sprite toward the impact, a front hit recoils, and a back hit staggers it.
-- **Not yet built:** planet-scale terrain on 云岚星 that you can walk across to the horizon.
+- **Not yet built:** a curved planet surface on 云岚星 with terrain beyond the 600 m plain, and monsters there.
 - **Quests:** the first quest (defeat wolves) is tracked on the HUD.
 - **Dialogue:** the village chief and the training-ground portal are wired up; other NPCs and systems from the design archive are not yet ported to the 3D build.
 - **Saves:** stored in browser local storage.
