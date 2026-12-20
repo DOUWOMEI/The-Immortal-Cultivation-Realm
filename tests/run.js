@@ -246,5 +246,62 @@ ok(true, 'root roll stays within 1–5 elements');
   ok(PHYS.pushOutCircle(q, 0, 0, 1) && Math.abs(Math.hypot(q.x, q.z) - 1) < 1e-9, 'circle collision pushes the body to the surface');
 }
 
+// ---- 天气因果模型（js3d/weather.js，纯函数） ----
+{
+  const W = require(path.join(root, 'js3d/weather.js'));
+  const simulate = (water, days, check) => {
+    let s = W.initialState(0, 0), rainSteps = 0, total = 0;
+    for (let t = 0; t < days * 86400; t += 10) {
+      const a = ((t / 600) % 1) * Math.PI * 2 - Math.PI / 2;
+      const env = { sunElev: Math.sin(a), water, altitude: 0 };
+      const prev = s;
+      s = W.step(s, env, 10);
+      total++;
+      if (s.rain >= 0.5) rainSteps++;
+      if (check) check(prev, s, env);
+    }
+    return { rainFrac: rainSteps / total };
+  };
+
+  // 干燥地表（无水）：不下雨，沙尘暴只在白天出现
+  let dryRain = 0, sandAtNight = 0;
+  const dry = simulate(0, 3, (p, s, env) => {
+    if (s.rain > 0) dryRain++;
+    if (s.sandstorm && env.sunElev <= 0) sandAtNight++;
+  });
+  ok(dryRain === 0 && dry.rainFrac === 0, 'dry ground produces no rain');
+  ok(sandAtNight === 0, 'sandstorm only in daylight');
+
+  // 雷暴的条件：降雨 ≥ 3 mm/h、温度 ≥ 20 °C、白天加热
+  let badThunder = 0;
+  simulate(1, 3, (p, s, env) => {
+    if (s.thunder && !(s.rain >= 3 && s.T >= 20 && env.sunElev > 0.1)) badThunder++;
+  });
+  ok(badThunder === 0, 'thunder only with heavy rain, warmth and daytime heating');
+
+  // 降雨必须有云：原有云水，或本步由超饱和水汽凝结出的云水
+  let rainWithoutCloud = 0;
+  simulate(1, 2, (p, s) => { if (s.rain > 0 && !(p.cloud > 0 || p.q > W.saturation(s.T))) rainWithoutCloud++; });
+  ok(rainWithoutCloud === 0, 'rain only falls from cloud that exists or condenses this step');
+
+  // 有水的世界比部分湿润的世界更容易下雨
+  const wet = simulate(1, 3, null).rainFrac, part = simulate(0.3, 3, null).rainFrac;
+  ok(wet > part && part > 0, 'more surface water gives more rain');
+
+  // 降温使水汽凝结（夜间成云），升温时水汽不凝结
+  const humid = { T: 25, q: W.saturation(25) * 0.9, cloud: 0, rain: 0, wind: 2, thunder: false, sandstorm: false };
+  let cold = humid, hot = humid;
+  for (let i = 0; i < 60; i++) {
+    cold = W.step(cold, { sunElev: -1, water: 0, altitude: 0 }, 10);
+    hot = W.step(hot, { sunElev: 1, water: 0, altitude: 0 }, 10);
+  }
+  ok(cold.cloud > 0 && cold.T < 25, 'cooling at night condenses humidity into cloud');
+  ok(hot.cloud === 0 && hot.T > 25, 'daytime heating does not condense the same air');
+
+  // 无加热时风速为基础值
+  const calm = W.step(W.initialState(-0.5, 0), { sunElev: -0.5, water: 0, altitude: 0 }, 10);
+  ok(Math.abs(calm.wind - 2) < 1e-9, 'no daytime heating gives only base wind');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

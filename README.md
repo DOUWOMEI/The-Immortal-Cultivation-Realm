@@ -58,7 +58,9 @@ node tests/run.js
 - **Day and night:** local scenes run a 600 s day. The sun, sky, and light follow it. Space and planet views keep the base sun.
 - **Planetary rotation:** the planet's surface turns about its pole once per 600 s. The landing point's sunlight changes with the spin, so it has day and night. The stars stay fixed.
 - **One clock:** a shared 600 s game day drives the local sun, the planet's spin, and the moon's spin. All bodies share one day length, which is a simplification.
-- **Not yet built:** weather and earthquakes (see `docs/ROADMAP.md`). Smoothness on real hardware still needs a browser check.
+- **Weather (model):** `js3d/weather.js` computes temperature, evaporation, cloud, rain, wind, thunder, and sandstorm from the sun, the water fraction, and the day clock. The 云岚星 area is dry, so it gets sandstorms and no rain. Tests check the causal rules (`node tests/run.js`).
+- **Weather (in game):** a dust haze appears in sandstorms, verified in a browser. Rain particles and thunder flashes are wired but not yet checked visually.
+- **Not yet built:** earthquakes and tsunamis (see `docs/ROADMAP.md`). Smoothness on real hardware still needs a browser check.
 - **Quests:** the first quest (defeat wolves) is tracked on the HUD.
 - **Dialogue:** the village chief and the training-ground portal are wired up; other NPCs and systems from the design archive are not yet ported to the 3D build.
 - **Saves:** stored in browser local storage.

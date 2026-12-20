@@ -21,8 +21,9 @@ Update it when a phase is finished and tested. Do not mark a feature done withou
 | Smoothness on real hardware | **Not verified** | All tests ran headless at about 2 fps |
 | Day-night cycle | Built, tested headless | One shared 600 s clock drives the local sun, the planet's spin, and the moon's spin. Bodies share one day length, which is a simplification |
 | Planetary rotation | Built, tested headless | 600 s per turn; surface spins about its pole, stars stay fixed |
-| Weather causality (rain, wind, storms) | Not built | Phase 2 |
-| Earthquakes, tsunamis, sandstorms | Not built | Phase 3 |
+| Weather model (rain, cloud, wind, thunder, sandstorm) | Built, unit-tested | `js3d/weather.js`. Causal chain, no random switches. Constants are tuned, not measured against real climate |
+| Weather in local scenes | Partly built | Sandstorm haze verified in a browser on 云岚星. Rain particles and thunder flashes are wired but not yet checked visually |
+| Earthquakes, tsunamis | Not built | Phase 3 |
 | NPC decisions | Not built | Village NPCs are static dialog figures. Monsters use a simple windup-and-strike state machine. Phase 4 |
 | UI layout review | Not reviewed | Needs a real browser check; headless screenshots cannot show Chinese text |
 

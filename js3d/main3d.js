@@ -62,6 +62,49 @@ sun.shadow.camera.near = 1; sun.shadow.camera.far = 160;
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
 
+/* ---------- 天气（由 js3d/weather.js 的因果模型驱动，仅本地场景可见） ---------- */
+let weatherState = WEATHER.initialState(0, 0);
+const FOG_BASE = { color: localFog.color.clone(), near: localFog.near, far: localFog.far };
+const DUST = new THREE.Color(0xb8925c);
+const rainGeo = new THREE.BufferGeometry();
+const RAIN_N = 1400, RAIN_BOX = 30;
+const rainPos = new Float32Array(RAIN_N * 3);
+{
+  const r = SC.rng(77);
+  for (let i = 0; i < RAIN_N; i++) { rainPos[i * 3] = (r() - 0.5) * RAIN_BOX * 2; rainPos[i * 3 + 1] = r() * 25; rainPos[i * 3 + 2] = (r() - 0.5) * RAIN_BOX * 2; }
+}
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainPts = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0xbfd6ea, size: 0.06, transparent: true, opacity: 0, depthWrite: false }));
+rainPts.frustumCulled = false;
+rainPts.visible = false;
+scene.add(rainPts);
+function updateWeather(dt) {
+  const A = AREAS[currentArea];
+  const sunElev = Math.sin(timeOfDay * Math.PI * 2 - Math.PI / 2);
+  weatherState = WEATHER.step(weatherState, { sunElev, water: A && A.water !== undefined ? A.water : 0.5, altitude: 0 }, dt);
+  // 降雨：雨滴围绕英雄下落
+  const wet = clamp(weatherState.rain / 8, 0, 1);
+  rainPts.visible = wet > 0.02;
+  rainPts.material.opacity = 0.7 * wet;
+  if (pl) rainPts.position.set(pl.x, 0, pl.z);
+  if (rainPts.visible) {
+    for (let i = 0; i < RAIN_N; i++) {
+      rainPos[i * 3 + 1] -= dt * 14;
+      if (rainPos[i * 3 + 1] < 0) rainPos[i * 3 + 1] += 25;
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+  // 沙尘暴：雾气变为尘黄色并收紧能见度
+  if (weatherState.sandstorm) { localFog.color.copy(DUST); localFog.near = 8; localFog.far = 60; }
+  else { localFog.color.copy(FOG_BASE.color); localFog.near = FOG_BASE.near; localFog.far = FOG_BASE.far; }
+  // 雷暴：天空闪光（短促脉冲）
+  if (weatherState.thunder) {
+    const flash = Math.pow(Math.max(0, Math.sin(now_s() * 7.3)), 14);
+    hemi.intensity += 1.2 * flash;
+  }
+}
+function now_s() { return performance.now() / 1000; }
+
 /* ---------- 昼夜循环（仅本地场景）：太阳高度由时间决定，影响光照与天空 ---------- */
 const BASE_SUN_DIR = SUN_DIR.clone();
 const BASE_SUN_INTENSITY = sun.intensity, BASE_HEMI_INTENSITY = hemi.intensity;
@@ -438,6 +481,7 @@ const AREAS = {
   moon: {
     name: '云岚星', sub: '荒原 · 陨石坑地带',
     chunked: true,
+    water: 0,            // 无水：不降雨，干燥地表在风大时起沙尘
     monsters: ['wolf', 'boar', 'snake'],
     W: 20000, H: 20000, spawn: [0, 0],
     colors: { grassA: 0x7d8790, grassB: 0x9aa3aa, road: 0x6d737a, plaza: 0x8c949c },
@@ -1753,8 +1797,8 @@ function frame(now) {
   if (started) {
     timeOfDay = (timeOfDay + raw / DAY_SECONDS) % 1;   // 全局时钟：本地太阳、云岚星自转、星球自转共用
     PLANET.setSpin(timeOfDay * Math.PI * 2);
-    if (mode === 'local' && !trans) applySunForTime();
-    else restoreBaseSun();
+    if (mode === 'local' && !trans) { applySunForTime(); updateWeather(raw); }
+    else { restoreBaseSun(); rainPts.visible = false; localFog.color.copy(FOG_BASE.color); localFog.near = FOG_BASE.near; localFog.far = FOG_BASE.far; }
     if (trans) stepTrans();
     else if (mode === 'planet') updatePlanetCamera(raw);
     else if (mode === 'space') updateSpace(raw);
@@ -1781,6 +1825,7 @@ window.__xiu3d = {
   get P() { return P; }, get pl() { return pl; }, get mons() { return mons; },
   enterScene, keys, cam, camera, interact, hurtPlayer, damageMonster, groundAt: (x, z) => SC.groundHeight(x, z), castFireball, startAttack, dodge, toggleLock,
   jump, startMove, toggleProne, headShake, toggleFlight, startMantle, launchSpace, returnFromSpace, SPACE, MOON, PLANET, get colliders() { return W3.colliders; }, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
+  get weather() { return Object.assign({}, weatherState); },
   get sunDir() { return SUN_DIR.clone(); }, get planetSpin() { return PLANET.spinAngle; },
   get timeOfDay() { return timeOfDay; }, setTimeOfDay(t) { timeOfDay = ((t % 1) + 1) % 1; }, get sunIntensity() { return sun.intensity; }, get hemiIntensity() { return hemi.intensity; },
   beginNewGame, AREAS, get chunkCount() { return chunkMap.size; }, streamChunks,
