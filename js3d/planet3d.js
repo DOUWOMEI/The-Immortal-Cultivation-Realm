@@ -134,6 +134,12 @@ function lon2(d) { return Math.atan2(d.x, d.z) * 180 / Math.PI; }
 
 /* ---- 构建 ---- */
 const group = new THREE.Group();
+// 自转：地表（地形、海洋、云、大气、标注）绕本地 Y 轴（原始极轴）旋转；星空不随之转动
+const PLANET_DAY_SECONDS = 600;
+const SPIN_RATE = 2 * Math.PI / PLANET_DAY_SECONDS;
+const spin = new THREE.Group();
+group.add(spin);
+let spinAngle = 0;
 let built = false;
 let clouds = null, atmos = null;
 const landDir = dirFromLatLon(LAND.lat, LAND.lon);
@@ -158,12 +164,12 @@ function buildTerrain() {
   geo.computeVertexNormals();
   const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 }));
   terrain.receiveShadow = false;
-  group.add(terrain);
+  spin.add(terrain);
 
   // 海洋（海平面球面，半透明，可见浅滩）
   const ocean = new THREE.Mesh(new THREE.SphereGeometry(R, 256, 128),
     new THREE.MeshStandardMaterial({ color: 0x1b5f86, roughness: 0.18, metalness: 0.05, transparent: true, opacity: 0.8, depthWrite: true }));
-  group.add(ocean);
+  spin.add(ocean);
 }
 
 function buildClouds() {
@@ -182,7 +188,7 @@ function buildClouds() {
   geo.setAttribute('color', new THREE.BufferAttribute(cols, 4));
   clouds = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 1, color: 0xffffff }));
   clouds.renderOrder = 2;
-  group.add(clouds);
+  spin.add(clouds);
 }
 
 function buildAtmosphere() {
@@ -199,7 +205,7 @@ function buildAtmosphere() {
         gl_FragColor = vec4(c * k * 1.35, k); }`,
   });
   atmos = new THREE.Mesh(new THREE.SphereGeometry(R * 1.035, 160, 80), mat);
-  group.add(atmos);
+  spin.add(atmos);
 }
 
 function buildStars(scene) {
@@ -222,7 +228,7 @@ function label(text, lat, lon, size) {
   const sp = window.SC.makeLabel(text, { color: '#ffe9a8', size });
   sp.position.copy(d).multiplyScalar(R + 3e5);
   sp.material.depthTest = false;
-  group.add(sp);
+  spin.add(sp);
   return sp;
 }
 
@@ -254,10 +260,18 @@ let starsBuilt = false;
 function buildStarsOnce(scene) { if (!starsBuilt) { starsBuilt = true; buildStars(scene); } }
 
 function update(dt) {
+  spinAngle = (spinAngle + dt * SPIN_RATE) % (Math.PI * 2);
+  spin.rotation.y = spinAngle;
   if (clouds) clouds.rotation.y += dt * 0.004;
+}
+// 降落点在世界坐标中的表面法线（用于计算该点的太阳高度）
+function landNormal() {
+  const v = landDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spinAngle);
+  return v.applyQuaternion(group.quaternion);
 }
 
 window.PLANET = {
+  get spinAngle() { return spinAngle; }, setSpin(a) { spinAngle = a; spin.rotation.y = a; }, landNormal, PLANET_DAY_SECONDS,
   R, EXAG, LAND, landRadius,
   build, update,
   get group() { return group; },

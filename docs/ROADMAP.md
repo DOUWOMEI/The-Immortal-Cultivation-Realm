@@ -19,8 +19,8 @@ Update it when a phase is finished and tested. Do not mark a feature done withou
 | 云岚星 terrain: 20 km plain, curved ground, streamed chunks, rocks | Built, tested headless | Hash-generated craters |
 | 云岚星 monsters | Built, tested headless | Wolves, boars, snakes |
 | Smoothness on real hardware | **Not verified** | All tests ran headless at about 2 fps |
-| Day-night cycle in local scenes | Built, tested headless | 600 s per game day; sun, sky, and light follow it. No planetary rotation yet |
-| Planetary rotation | Not built | Part of phase 1, still open |
+| Day-night cycle in local scenes | Built, tested headless | 600 s per game day; sun, sky, and light follow it. Not yet linked to planet spin |
+| Planetary rotation | Built, tested headless | 600 s per turn; surface spins about its pole, stars stay fixed. The local day clock is not yet tied to this spin |
 | Weather causality (rain, wind, storms) | Not built | Phase 2 |
 | Earthquakes, tsunamis, sandstorms | Not built | Phase 3 |
 | NPC decisions | Not built | Village NPCs are static dialog figures. Monsters use a simple windup-and-strike state machine. Phase 4 |

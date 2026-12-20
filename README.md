@@ -56,7 +56,8 @@ node tests/run.js
 - **Planet terrain (done):** 云岚星's plain streams in 50 m chunks, keeping a 9 × 9 window (450 m) around the hero loaded. Rocks stream with their chunks, about one per chunk on average, so they load and unload as you move.
 - **Monsters on 云岚星:** six wolves, boars, and snakes spawn around the landing point. They use the same fighting and hit reactions as elsewhere.
 - **Day and night:** local scenes run a 600 s day. The sun, sky, and light follow it. Space and planet views keep the base sun.
-- **Not yet built:** planetary rotation, weather, and earthquakes (see `docs/ROADMAP.md`). Nothing in the terrain list. Smoothness on real hardware still needs a browser check.
+- **Planetary rotation:** the planet's surface turns about its pole once per 600 s. The landing point's sunlight changes with the spin, so it has day and night. The stars stay fixed.
+- **Not yet built:** weather and earthquakes, and linking the local day clock to the planet's spin (see `docs/ROADMAP.md`). Smoothness on real hardware still needs a browser check.
 - **Quests:** the first quest (defeat wolves) is tracked on the HUD.
 - **Dialogue:** the village chief and the training-ground portal are wired up; other NPCs and systems from the design archive are not yet ported to the 3D build.
 - **Saves:** stored in browser local storage.
