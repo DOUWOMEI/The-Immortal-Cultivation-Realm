@@ -334,12 +334,28 @@ function updatePlanetCamera(dt) {
 }
 
 /* ---------- 区域 ---------- */
+// 云岚星地表：陨石坑（碗状坑底 + 环形坑壁）叠加缓坡起伏，单位米
+function makeMoonHeight() {
+  const r = SC.rng(2026);
+  const craters = [];
+  for (let i = 0; i < 46; i++) craters.push({ x: (r() - 0.5) * 130, z: (r() - 0.5) * 100, R: 3 + r() * 12, depth: 0.6 + r() * 1.8 });
+  return (x, z) => {
+    let h = 0.5 * Math.sin(0.09 * x + 1.3) * Math.cos(0.07 * z) + 0.3 * Math.sin(0.21 * x - 0.17 * z) + 0.2 * Math.sin(0.45 * z + 0.7 * x);
+    for (const c of craters) {
+      const d = Math.hypot(x - c.x, z - c.z) / c.R;
+      if (d < 1) h -= c.depth * (1 - d * d);
+      else if (d < 1.25) h += c.depth * 0.22 * (1 - (d - 1) / 0.25);
+    }
+    return h;
+  };
+}
 const AREAS = {
   moon: {
-    name: '云岚星', sub: '荒原 · 尚在探索',
+    name: '云岚星', sub: '荒原 · 陨石坑地带',
     W: 120, H: 90, spawn: [0, 0],
     colors: { grassA: 0x7d8790, grassB: 0x9aa3aa, road: 0x6d737a, plaza: 0x8c949c },
-    grass: 500,
+    grass: 0,
+    height: makeMoonHeight(),
     build(w) {
       const r = SC.rng(91);
       for (let i = 0; i < 22; i++) {
@@ -453,8 +469,9 @@ function enterScene(key) {
   clearWorld();
   currentArea = key;
   setLocal();
+  SC.setHeightOverride(area.height || null);
   worldRoot.add(SC.makeGround(area.W, area.H, area.colors));
-  worldRoot.add(SC.makeGrass(area.grass, area.W, area.H, 7 + key.length));
+  if (area.grass) worldRoot.add(SC.makeGrass(area.grass, area.W, area.H, 7 + key.length));
   area.build(W3);
   if (!pl) pl = createPlayerEntity();
   pl.x = area.spawn[0]; pl.z = area.spawn[1];
@@ -1674,7 +1691,7 @@ requestAnimationFrame(frame);
 window.__xiu3d = {
   get mode() { return mode; }, get trans() { return !!trans; }, descend, ascend,
   get P() { return P; }, get pl() { return pl; }, get mons() { return mons; },
-  enterScene, keys, cam, camera, interact, hurtPlayer, damageMonster, castFireball, startAttack, dodge, toggleLock,
+  enterScene, keys, cam, camera, interact, hurtPlayer, damageMonster, groundAt: (x, z) => SC.groundHeight(x, z), castFireball, startAttack, dodge, toggleLock,
   jump, startMove, toggleProne, headShake, toggleFlight, startMantle, launchSpace, returnFromSpace, SPACE, MOON, PLANET, get colliders() { return W3.colliders; }, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
   beginNewGame, AREAS,
   get area() { return currentArea; }, renderer,

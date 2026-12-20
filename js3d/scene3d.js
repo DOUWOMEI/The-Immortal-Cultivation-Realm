@@ -40,7 +40,11 @@ function makeNoise(seed) {
 const noise = makeNoise(20261219);
 
 /* 地面高度：中央广场平整，外围起伏 */
+// 区域可替换的地形高度函数（如云岚星的陨石坑地形）；为空时使用默认山丘地形
+let heightOverride = null;
+function setHeightOverride(fn) { heightOverride = fn || null; }
 function groundHeight(x, z, flatRadius = 18) {
+  if (heightOverride) return heightOverride(x, z);
   const d = Math.hypot(x, z);
   const flat = Math.min(1, Math.max(0, (d - flatRadius) / 30));
   const hills = (noise(x * 0.025, z * 0.025) * 2.2 + noise(x * 0.07, z * 0.07) * 0.5);
@@ -506,5 +510,5 @@ function makeSpriteHero() {
   return { group: root, body: sp, head: sp, arms: { L: dummy(), R: dummy() }, sprite: sp };
 }
 
-window.SC = { addSpriteTree, makeSpriteBeast, makeSpriteHero, rng, makeNoise, groundHeight, mat, makeSky, makeGround, makeGrass, World3D, addHouse, addTree, addRock, addLantern, addPortal, addDummy, addFenceRing, makeEmbers, makeLabel, makeDamageText, makeFigure, makeBeast, makeAura };
+window.SC = { setHeightOverride, addSpriteTree, makeSpriteBeast, makeSpriteHero, rng, makeNoise, groundHeight, mat, makeSky, makeGround, makeGrass, World3D, addHouse, addTree, addRock, addLantern, addPortal, addDummy, addFenceRing, makeEmbers, makeLabel, makeDamageText, makeFigure, makeBeast, makeAura };
 })();
