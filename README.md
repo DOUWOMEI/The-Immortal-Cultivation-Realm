@@ -53,7 +53,8 @@ node tests/run.js
 - **Space:** launch from orbit with L. Newtonian thrust (W/A/S/D, Space and Ctrl for radial up and down, Shift to boost, X to brake). Earth and the second world 云岚星 exert gravity and are hard surfaces. Landing on 云岚星 opens a grey wasteland area (rocks, craters, no monsters yet). It is a 600 × 600 m cratered plain with about 5 m of relief, with rocks and a hazy horizon. You can walk across it, but it is not yet a curved planet.
 - **Hit reactions:** the hero reacts by body part. Front hits lean the torso, heavy front hits snap the head, side hits flinch that arm, back hits arch the spine, and heavy low hits buckle that knee.
 - **Monsters:** they are 2D sprites, so they cannot have limb animation. They react by direction instead: a side hit tilts the sprite toward the impact, a front hit recoils, and a back hit staggers it.
-- **Not yet built:** a curved planet surface on 云岚星 with terrain beyond the 600 m plain, and monsters there.
+- **Planet terrain, stage 1 (done):** 云岚星's plain streams in 50 m chunks, keeping a 9 × 9 window (450 m) around the hero loaded.
+- **Not yet built:** stage 2, curvature of the planet surface, and monsters on 云岚星.
 - **Quests:** the first quest (defeat wolves) is tracked on the HUD.
 - **Dialogue:** the village chief and the training-ground portal are wired up; other NPCs and systems from the design archive are not yet ported to the 3D build.
 - **Saves:** stored in browser local storage.

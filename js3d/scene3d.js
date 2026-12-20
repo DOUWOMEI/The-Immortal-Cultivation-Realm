@@ -85,6 +85,29 @@ function makeSky(sunDir) {
   return new THREE.Mesh(geo, material);
 }
 
+/* ---------- 地面分块（流式加载用）：覆盖 [x0, x0+size] × [z0, z0+size] ---------- */
+function makeGroundChunk(x0, z0, size, seg, colors) {
+  const geo = new THREE.PlaneGeometry(size, size, seg, seg);
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(x0 + size / 2, 0, z0 + size / 2);
+  const pos = geo.attributes.position;
+  const col = new Float32Array(pos.count * 3);
+  const c1 = new THREE.Color(colors.grassA), c2 = new THREE.Color(colors.grassB);
+  const tmp = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    pos.setY(i, groundHeight(x, z));
+    const n = noise(x * 0.06 + 31, z * 0.06 - 17) * 0.5 + 0.5;
+    tmp.copy(c1).lerp(c2, n);
+    col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
+  m.receiveShadow = true;
+  return m;
+}
+
 /* ---------- 地面（顶点着色 + 起伏） ---------- */
 function makeGround(W, H, colors) {
   const seg = 140;
@@ -510,5 +533,5 @@ function makeSpriteHero() {
   return { group: root, body: sp, head: sp, arms: { L: dummy(), R: dummy() }, sprite: sp };
 }
 
-window.SC = { setHeightOverride, addSpriteTree, makeSpriteBeast, makeSpriteHero, rng, makeNoise, groundHeight, mat, makeSky, makeGround, makeGrass, World3D, addHouse, addTree, addRock, addLantern, addPortal, addDummy, addFenceRing, makeEmbers, makeLabel, makeDamageText, makeFigure, makeBeast, makeAura };
+window.SC = { makeGroundChunk, setHeightOverride, addSpriteTree, makeSpriteBeast, makeSpriteHero, rng, makeNoise, groundHeight, mat, makeSky, makeGround, makeGrass, World3D, addHouse, addTree, addRock, addLantern, addPortal, addDummy, addFenceRing, makeEmbers, makeLabel, makeDamageText, makeFigure, makeBeast, makeAura };
 })();

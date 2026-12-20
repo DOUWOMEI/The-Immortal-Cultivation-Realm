@@ -349,9 +349,38 @@ function makeMoonHeight() {
     return h;
   };
 }
+// 流式地形：云岚星大地图分块加载，只保留英雄附近的块
+const CHUNK = { size: 50, seg: 12, radius: 4 };
+let chunkMap = new Map();          // "i,j" -> { i, j, mesh }
+function streamChunks() {
+  const A = AREAS[currentArea];
+  if (!A || !A.chunked || !pl) return;
+  const nx = Math.ceil(A.W / CHUNK.size), nz = Math.ceil(A.H / CHUNK.size);
+  const ci = clamp(Math.floor((pl.x + A.W / 2) / CHUNK.size), 0, nx - 1);
+  const cj = clamp(Math.floor((pl.z + A.H / 2) / CHUNK.size), 0, nz - 1);
+  const R = CHUNK.radius;
+  for (let i = Math.max(0, ci - R); i <= Math.min(nx - 1, ci + R); i++) {
+    for (let j = Math.max(0, cj - R); j <= Math.min(nz - 1, cj + R); j++) {
+      const key = i + ',' + j;
+      if (chunkMap.has(key)) continue;
+      const x0 = -A.W / 2 + i * CHUNK.size, z0 = -A.H / 2 + j * CHUNK.size;
+      const mesh = SC.makeGroundChunk(x0, z0, CHUNK.size, CHUNK.seg, A.colors);
+      worldRoot.add(mesh);
+      chunkMap.set(key, { i, j, mesh });
+    }
+  }
+  for (const [key, c] of chunkMap) {
+    if (Math.abs(c.i - ci) > R + 1 || Math.abs(c.j - cj) > R + 1) {
+      worldRoot.remove(c.mesh);
+      c.mesh.geometry.dispose();
+      chunkMap.delete(key);
+    }
+  }
+}
 const AREAS = {
   moon: {
     name: '云岚星', sub: '荒原 · 陨石坑地带',
+    chunked: true,
     W: 600, H: 600, spawn: [0, 0],
     colors: { grassA: 0x7d8790, grassB: 0x9aa3aa, road: 0x6d737a, plaza: 0x8c949c },
     grass: 0,
@@ -455,6 +484,7 @@ function spawnNpcFigure(x, z, o) {
 function clearWorld() {
   worldRoot.traverse(obj => { if (obj.geometry) obj.geometry.dispose(); });
   while (worldRoot.children.length) worldRoot.remove(worldRoot.children[0]);
+  chunkMap = new Map();
   W3.colliders = [];
   W3.portals = [];
   npcs = [];
@@ -470,11 +500,12 @@ function enterScene(key) {
   currentArea = key;
   setLocal();
   SC.setHeightOverride(area.height || null);
-  worldRoot.add(SC.makeGround(area.W, area.H, area.colors));
+  if (!area.chunked) worldRoot.add(SC.makeGround(area.W, area.H, area.colors));
   if (area.grass) worldRoot.add(SC.makeGrass(area.grass, area.W, area.H, 7 + key.length));
   area.build(W3);
   if (!pl) pl = createPlayerEntity();
   pl.x = area.spawn[0]; pl.z = area.spawn[1];
+  streamChunks();
   pl.vx = 0; pl.vz = 0; pl.rot = 0;
   pl.action = null; pl.dodge = null; pl.lock = null; pl.buffered = false;
   pl.y = 0; pl.vy = 0; pl.crouch = false; pl.held = null; pl.holdT = 0; pl.skipRelease = false; pl.throwT = 0;
@@ -1673,6 +1704,7 @@ function frame(now) {
     else if (mode === 'space') updateSpace(raw);
     else if (pl) {
       updatePlayer(dt);
+      streamChunks();
       updateLoose(dt);
       updateMonsters(dt);
       updateProjectiles(dt);
@@ -1693,7 +1725,7 @@ window.__xiu3d = {
   get P() { return P; }, get pl() { return pl; }, get mons() { return mons; },
   enterScene, keys, cam, camera, interact, hurtPlayer, damageMonster, groundAt: (x, z) => SC.groundHeight(x, z), castFireball, startAttack, dodge, toggleLock,
   jump, startMove, toggleProne, headShake, toggleFlight, startMantle, launchSpace, returnFromSpace, SPACE, MOON, PLANET, get colliders() { return W3.colliders; }, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
-  beginNewGame, AREAS,
+  beginNewGame, AREAS, get chunkCount() { return chunkMap.size; }, streamChunks,
   get area() { return currentArea; }, renderer,
 };
 })();
