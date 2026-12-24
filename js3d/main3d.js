@@ -61,6 +61,96 @@ sun.shadow.camera.top = 42; sun.shadow.camera.bottom = -42;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 160;
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
+
+/* ---------- 地震（由 js3d/geo.js 的断层模型驱动；仅云岚星有断层） ---------- */
+let moonFault = GEO.createFault({ loadRate: 4e6 / 180, strength: 5e6, residual: 1e6, area: 1e8 });
+const QUAKE_EPICENTRE = { x: 3000, z: 0 };
+let quakeT = 0, quakeAmp = 0;
+function updateQuakes(dt) {
+  const r = GEO.stepFault(moonFault, dt);
+  moonFault = r.fault;
+  if (r.quake) {
+    const d = pl ? Math.hypot(pl.x - QUAKE_EPICENTRE.x, pl.z - QUAKE_EPICENTRE.z) : 3000;
+    quakeAmp = 0.15 * Math.max(0, r.quake.Mw - 4) * Math.exp(-d / 20000);
+    quakeT = 2 + 0.5 * r.quake.Mw;
+    toast(`地震 M${r.quake.Mw.toFixed(1)} · 震中距 ${(d / 1000).toFixed(1)} km`);
+  }
+  if (quakeT > 0) quakeT = Math.max(0, quakeT - dt);
+}
+function applyQuakeShake() {
+  if (quakeT <= 0) return;
+  const k = Math.min(1, quakeT) * quakeAmp;
+  camera.position.x += (Math.random() - 0.5) * 2 * k;
+  camera.position.y += (Math.random() - 0.5) * k;
+}
+
+/* ---------- 天气（由 js3d/weather.js 的因果模型驱动，仅本地场景可见） ---------- */
+let weatherState = WEATHER.initialState(0, 0);
+const FOG_BASE = { color: localFog.color.clone(), near: localFog.near, far: localFog.far };
+const DUST = new THREE.Color(0xb8925c);
+const rainGeo = new THREE.BufferGeometry();
+const RAIN_N = 1400, RAIN_BOX = 30;
+const rainPos = new Float32Array(RAIN_N * 3);
+{
+  const r = SC.rng(77);
+  for (let i = 0; i < RAIN_N; i++) { rainPos[i * 3] = (r() - 0.5) * RAIN_BOX * 2; rainPos[i * 3 + 1] = r() * 25; rainPos[i * 3 + 2] = (r() - 0.5) * RAIN_BOX * 2; }
+}
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainPts = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0xbfd6ea, size: 0.06, transparent: true, opacity: 0, depthWrite: false }));
+rainPts.frustumCulled = false;
+rainPts.visible = false;
+scene.add(rainPts);
+function updateWeather(dt) {
+  const A = AREAS[currentArea];
+  const sunElev = Math.sin(timeOfDay * Math.PI * 2 - Math.PI / 2);
+  weatherState = WEATHER.step(weatherState, { sunElev, water: A && A.water !== undefined ? A.water : 0.5, altitude: 0 }, dt);
+  // 降雨：雨滴围绕英雄下落
+  const wet = clamp(weatherState.rain / 8, 0, 1);
+  rainPts.visible = wet > 0.02;
+  rainPts.material.opacity = 0.7 * wet;
+  if (pl) rainPts.position.set(pl.x, 0, pl.z);
+  if (rainPts.visible) {
+    for (let i = 0; i < RAIN_N; i++) {
+      rainPos[i * 3 + 1] -= dt * 14;
+      if (rainPos[i * 3 + 1] < 0) rainPos[i * 3 + 1] += 25;
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+  // 沙尘暴：雾气变为尘黄色并收紧能见度
+  if (weatherState.sandstorm) { localFog.color.copy(DUST); localFog.near = 8; localFog.far = 60; }
+  else { localFog.color.copy(FOG_BASE.color); localFog.near = FOG_BASE.near; localFog.far = FOG_BASE.far; }
+  // 雷暴：天空闪光（短促脉冲）
+  if (weatherState.thunder) {
+    const flash = Math.pow(Math.max(0, Math.sin(now_s() * 7.3)), 14);
+    hemi.intensity += 1.2 * flash;
+  }
+}
+function now_s() { return performance.now() / 1000; }
+
+/* ---------- 昼夜循环（仅本地场景）：太阳高度由时间决定，影响光照与天空 ---------- */
+const BASE_SUN_DIR = SUN_DIR.clone();
+const BASE_SUN_INTENSITY = sun.intensity, BASE_HEMI_INTENSITY = hemi.intensity;
+const DAY_SECONDS = 600;              // 游戏内一昼夜的真实秒数
+let timeOfDay = 0.3;                  // 0 = 午夜，0.5 = 正午
+let sunIsLocal = false;
+function applySunForTime() {
+  const a = timeOfDay * Math.PI * 2 - Math.PI / 2;   // 0→-90°(午夜)，0.5→+90°(正午)
+  const elev = Math.sin(a);
+  const horiz = Math.cos(a);
+  SUN_DIR.set(0.55 * horiz, elev, 0.36 * horiz).normalize();
+  sun.intensity = BASE_SUN_INTENSITY * clamp(elev * 4, 0, 1);
+  hemi.intensity = BASE_HEMI_INTENSITY * (0.25 + 0.75 * clamp(0.5 + elev, 0, 1));
+  sky.material.uniforms.sunDir.value.copy(SUN_DIR);
+  sunIsLocal = true;
+}
+function restoreBaseSun() {
+  if (!sunIsLocal) return;
+  SUN_DIR.copy(BASE_SUN_DIR);
+  sun.intensity = BASE_SUN_INTENSITY;
+  hemi.intensity = BASE_HEMI_INTENSITY;
+  sky.material.uniforms.sunDir.value.copy(SUN_DIR);
+  sunIsLocal = false;
+}
 const embers = SC.makeEmbers(260);
 scene.add(embers);
 PLANET.build(scene);
@@ -268,7 +358,7 @@ function updateSpace(dtRaw) {
   sun.target.position.copy(PLANET.center);
   sun.position.copy(PLANET.center).addScaledVector(SUN_DIR, 1e6);
   PLANET.update(dtRaw);
-  MOON.group.rotation.y += dtRaw * 0.01;
+  MOON.group.rotation.y = timeOfDay * Math.PI * 2;
 }
 function orbitDir() {
   return new THREE.Vector3(Math.sin(planetYaw) * Math.cos(planetPitch), Math.sin(planetPitch), Math.cos(planetYaw) * Math.cos(planetPitch));
@@ -336,29 +426,28 @@ function updatePlanetCamera(dt) {
 /* ---------- 区域 ---------- */
 // 云岚星地表：陨石坑（碗状坑底 + 环形坑壁）叠加缓坡起伏，单位米
 function makeMoonHeight() {
-  // 云岚星：陨石坑（网格索引加速）+ 起伏 + 球面下垂（真实半径 MOON.R，凸起星球表面）
-  const r = SC.rng(2026);
-  const CELL = 25, N = 18000;
-  const grid = new Map();
-  for (let i = 0; i < N; i++) {
-    const c = { x: (r() - 0.5) * 5000, z: (r() - 0.5) * 5000, R: 3 + r() * 12, depth: 0.6 + r() * 1.8 };
-    const reach = c.R * 1.25;
-    for (let gx = Math.floor((c.x - reach) / CELL); gx <= Math.floor((c.x + reach) / CELL); gx++) {
-      for (let gz = Math.floor((c.z - reach) / CELL); gz <= Math.floor((c.z + reach) / CELL); gz++) {
-        const k = gx + ',' + gz;
-        if (!grid.has(k)) grid.set(k, []);
-        grid.get(k).push(c);
-      }
-    }
-  }
+  // 云岚星：陨石坑由每个 25 m 格子的哈希决定（无需全局列表，可延伸到任意大小）
+  // + 起伏 + 球面下垂（真实半径 MOON.R，凸起星球表面）
+  const CELL = 25;
+  const hash = (ix, iz, salt) => {
+    let h = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263) ^ Math.imul(salt, 2147483629);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  // 每格约 0.45 个陨石坑；半径最大 15 m < 格宽，因此只需检查相邻 3×3 格
+  const craterIn = (gx, gz, x, z) => {
+    if (hash(gx, gz, 1) >= 0.45) return 0;
+    const cx = (gx + hash(gx, gz, 2)) * CELL, cz = (gz + hash(gx, gz, 3)) * CELL;
+    const R = 3 + hash(gx, gz, 4) * 12, depth = 0.6 + hash(gx, gz, 5) * 1.8;
+    const d = Math.hypot(x - cx, z - cz) / R;
+    if (d < 1) return -depth * (1 - d * d);
+    if (d < 1.25) return depth * 0.22 * (1 - (d - 1) / 0.25);
+    return 0;
+  };
   return (x, z) => {
     let h = 0.5 * Math.sin(0.09 * x + 1.3) * Math.cos(0.07 * z) + 0.3 * Math.sin(0.21 * x - 0.17 * z) + 0.2 * Math.sin(0.45 * z + 0.7 * x);
-    const list = grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL));
-    if (list) for (const c of list) {
-      const d = Math.hypot(x - c.x, z - c.z) / c.R;
-      if (d < 1) h -= c.depth * (1 - d * d);
-      else if (d < 1.25) h += c.depth * 0.22 * (1 - (d - 1) / 0.25);
-    }
+    const gx0 = Math.floor(x / CELL), gz0 = Math.floor(z / CELL);
+    for (let gx = gx0 - 1; gx <= gx0 + 1; gx++) for (let gz = gz0 - 1; gz <= gz0 + 1; gz++) h += craterIn(gx, gz, x, z);
     // 球面下垂：离出发点越远，地面按 x²+z² / 2R 下降（凸面星球）
     h -= (x * x + z * z) / (2 * MOON.R);
     return h;
@@ -381,13 +470,31 @@ function streamChunks() {
       const x0 = -A.W / 2 + i * CHUNK.size, z0 = -A.H / 2 + j * CHUNK.size;
       const mesh = SC.makeGroundChunk(x0, z0, CHUNK.size, CHUNK.seg, A.colors);
       worldRoot.add(mesh);
-      chunkMap.set(key, { i, j, mesh });
+      // 本块的岩石：由块坐标决定的确定性随机，离开视野后随块卸载
+      const group = new THREE.Group();
+      const before = W3.colliders.length;
+      const proxy = { root: group, addCollider: (...args) => W3.addCollider(...args) };
+      if (A.rocksPerChunk) {
+        const r = SC.rng(i * 7919 + j * 104729 + 1000);
+        const n = Math.floor(r() * (2 * A.rocksPerChunk + 1));   // 均值为 rocksPerChunk
+        for (let k = 0; k < n; k++) {
+          const x = x0 + r() * CHUNK.size, z = z0 + r() * CHUNK.size;
+          if (Math.hypot(x, z) < 12) continue;
+          SC.addRock(proxy, x, z, 0.8 + r() * 1.6, (i * 131 + j) * 16 + k + 300);
+        }
+      }
+      worldRoot.add(group);
+      chunkMap.set(key, { i, j, mesh, group, colliders: W3.colliders.slice(before) });
     }
   }
   for (const [key, c] of chunkMap) {
     if (Math.abs(c.i - ci) > R + 1 || Math.abs(c.j - cj) > R + 1) {
       worldRoot.remove(c.mesh);
       c.mesh.geometry.dispose();
+      worldRoot.remove(c.group);
+      c.group.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+      const gone = new Set(c.colliders);
+      W3.colliders = W3.colliders.filter(o => !gone.has(o));
       chunkMap.delete(key);
     }
   }
@@ -396,18 +503,14 @@ const AREAS = {
   moon: {
     name: '云岚星', sub: '荒原 · 陨石坑地带',
     chunked: true,
-    W: 5000, H: 5000, spawn: [0, 0],
+    water: 0,            // 无水：不降雨，干燥地表在风大时起沙尘
+    monsters: ['wolf', 'boar', 'snake'],
+    W: 20000, H: 20000, spawn: [0, 0],
     colors: { grassA: 0x7d8790, grassB: 0x9aa3aa, road: 0x6d737a, plaza: 0x8c949c },
     grass: 0,
     height: makeMoonHeight(),
-    build(w) {
-      const r = SC.rng(91);
-      for (let i = 0; i < 500; i++) {
-        const x = (r() - 0.5) * 4990, z = (r() - 0.5) * 4990;
-        if (Math.hypot(x, z) < 12) continue;
-        SC.addRock(w, x, z, 0.8 + r() * 1.6, i + 300);
-      }
-    },
+    rocksPerChunk: 1,   // 每块平均岩石数（流式加载）
+    build() {},
   },
   village: {
     name: '新手村', sub: '出生地 · 此处安全',
@@ -436,8 +539,8 @@ const AREAS = {
         SC.addRock(w, x, z, 0.7 + r() * 1.2, i);
       }
       [
-        { x: 3, z: -6, robe: 0x8b5e3c }, { x: -3, z: 8, robe: 0x3c7a5e }, { x: 12, z: 3, robe: 0x7a3c5e },
-      ].forEach(v => spawnNpcFigure(v.x, v.z, { robe: v.robe, name: '村民', interactive: false }));
+        { x: 3, z: -6, robe: 0x8b5e3c, work: { x: 9, z: -6 } }, { x: -3, z: 8, robe: 0x3c7a5e, work: { x: -9, z: 8 } }, { x: 12, z: 3, robe: 0x7a3c5e, work: { x: 12, z: 9 } },
+      ].forEach(v => spawnVillager(v.x, v.z, v.robe, '村民', v.work));
       const chief = NPCS.find(n => n.id === 'village_chief');
       if (chief) spawnNpcFigure(-7, 5, { robe: 0x2f6b3a, name: chief.name, def: chief });
       w.portals.push({ to: 'training', x: 52, z: 0, label: '前往练武场', obj: SC.addPortal(w, 52, 0, 0xc084fc) });
@@ -495,8 +598,52 @@ function spawnNpcFigure(x, z, o) {
   return fig;
 }
 
+/* ---------- 村民作息（js3d/npc.js 效用决策）：白天去工作地，夜里回家睡觉，遇妖兽则躲避 ---------- */
+let villagers = [];
+function spawnVillager(x, z, robe, name, work) {
+  const fig = SC.makeSpriteHero();
+  fig.body.material = fig.body.material.clone();
+  fig.body.material.color.set(robe);
+  fig.group.position.set(x, SC.groundHeight(x, z), z);
+  worldRoot.add(fig.group);
+  const label = SC.makeLabel(name, { color: '#ffe9a8', size: 2.4 });
+  label.position.set(x, 2.5, z);
+  worldRoot.add(label);
+  const col = { x, z, r: 0.5, h: 0, rect: null };   // 碰撞体随村民移动
+  W3.colliders.push(col);
+  villagers.push({ home: { x, z }, work, x, z, group: fig.group, label, col, action: 'idle' });
+}
+function updateVillagers(dt) {
+  const sunElev = Math.sin(timeOfDay * Math.PI * 2 - Math.PI / 2);
+  for (const v of villagers) {
+    let predator = null, pd = Infinity;
+    for (const m of mons) {
+      if (m.dead) continue;
+      const dd = Math.hypot(m.x - v.x, m.z - v.z);
+      if (dd < pd) { pd = dd; predator = m; }
+    }
+    const act = NPCAI.chooseVillagerAction({
+      sunElev,
+      atHome: Math.hypot(v.x - v.home.x, v.z - v.home.z) < 0.8,
+      atWork: Math.hypot(v.x - v.work.x, v.z - v.work.z) < 0.8,
+      predatorNear: !!predator && pd < 6,
+    });
+    v.action = act;
+    let tx = v.x, tz = v.z, sp = 0;
+    if (act === 'walk_home') { tx = v.home.x; tz = v.home.z; sp = 1.4; }
+    else if (act === 'walk_work') { tx = v.work.x; tz = v.work.z; sp = 1.4; }
+    else if (act === 'flee' && predator) { tx = v.x + (v.x - predator.x); tz = v.z + (v.z - predator.z); sp = 3; }
+    const dx = tx - v.x, dz = tz - v.z, L = Math.hypot(dx, dz);
+    if (L > 0.05 && sp > 0) { const st = Math.min(L, sp * dt); v.x += (dx / L) * st; v.z += (dz / L) * st; }
+    v.group.position.set(v.x, SC.groundHeight(v.x, v.z), v.z);
+    v.label.position.set(v.x, 2.5, v.z);
+    v.col.x = v.x; v.col.z = v.z;
+  }
+}
+
 /* ---------- 场景切换 ---------- */
 function clearWorld() {
+  villagers = [];
   worldRoot.traverse(obj => { if (obj.geometry) obj.geometry.dispose(); });
   while (worldRoot.children.length) worldRoot.remove(worldRoot.children[0]);
   chunkMap = new Map();
@@ -528,7 +675,7 @@ function enterScene(key) {
   worldRoot.add(pl.root);
   spawnLooseFor(key);
   cam.look.set(pl.x, 1.5, pl.z);
-  const list = (SCENES[key] && SCENES[key].monsters) || [];
+  const list = area.monsters || (SCENES[key] && SCENES[key].monsters) || [];
   const ring = [];
   for (let i = 0; i < 6 && list.length; i++) ring.push(list[i % list.length]);
   ring.forEach((id, i) => {
@@ -670,7 +817,7 @@ function spawnMonster(def, x, z) {
   beast.group.add(tell);
   const m = {
     def, beast, root: beast.group, holder, bar, tell, x, z, sx: x, sz: z,
-    hp: maxHp, maxHp, radius: 0.9 * beast.scale, state: 'idle',
+    hp: maxHp, maxHp, radius: 0.9 * beast.scale, state: 'idle', energy: 1,
     wa: Math.random() * 6.28, wT: 2 + Math.random() * 3, timer: 0, cd: rand(0.5, 2),
     flash: 0, kbv: null, dead: false, respawn: 0, dying: 0, rot: 0, hitDone: false, lungeDir: { x: 0, z: 0 }, circleDir: 1, circleT: 0,
   };
@@ -678,7 +825,7 @@ function spawnMonster(def, x, z) {
   return m;
 }
 function reviveMonster(m) {
-  m.dead = false; m.dying = 0; m.hp = m.maxHp;
+  m.dead = false; m.dying = 0; m.hp = m.maxHp; m.energy = 1;
   m.x = m.sx; m.z = m.sz; m.state = 'idle'; m.kbv = null; m.flash = 0;
   m.root.visible = true; m.bar.scale.x = 1.4;
 }
@@ -1042,13 +1189,22 @@ function updateMonsters(dt) {
     const R = 2.0 * m.beast.scale;
     let mx = 0, mz = 0, sp = 0;
     switch (m.state) {
-      case 'idle':
+      case 'idle': {
+        // 效用决策（js3d/npc.js）：逃跑 / 返回领地 / 捕猎 / 休息 / 游荡
         m.wT -= dt;
         if (m.wT <= 0) { m.wa = rand(0, Math.PI * 2); m.wT = 2 + rand(0, 3); }
+        const homeD = Math.hypot(m.x - m.sx, m.z - m.sz);
+        const act = NPCAI.chooseMonsterAction({ hpFrac: m.hp / m.maxHp, energy: m.energy, heroDist: d, aggro: AGGRO, distHome: homeD, territory: 6 });
         mx = Math.cos(m.wa); mz = Math.sin(m.wa); sp = 1.0;
-        if (Math.hypot(m.x - m.sx, m.z - m.sz) > 6) { mx = m.sx - m.x; mz = m.sz - m.z; sp = 2; }
-        if (d < AGGRO && !pl.down && pl.iframes <= 0) { m.state = 'alert'; m.timer = 0.45; }
+        if (act === 'flee') { mx = -nx; mz = -nz; sp = 2.6; }
+        else if (act === 'return' || homeD > 6) { mx = m.sx - m.x; mz = m.sz - m.z; sp = 2; }
+        else if (act === 'hunt') { mx = nx; mz = nz; sp = m.def.spd * 1.6; }
+        else if (act === 'rest') { mx = 0; mz = 0; sp = 0; }
+        if (act === 'rest') m.energy = Math.min(1, m.energy + dt * 0.05);
+        else m.energy = Math.max(0, m.energy - dt * 0.01);
+        if (act !== 'flee' && act !== 'rest' && d < AGGRO && !pl.down && pl.iframes <= 0) { m.state = 'alert'; m.timer = 0.45; }
         break;
+      }
       case 'alert':
         m.timer -= dt;
         if (m.timer <= 0) m.state = 'chase';
@@ -1714,6 +1870,10 @@ function frame(now) {
   let dt = raw;
   if (hitstop > 0) { hitstop -= raw; dt = 0; }   // 命中停顿：世界冻结片刻，增强打击感
   if (started) {
+    timeOfDay = (timeOfDay + raw / DAY_SECONDS) % 1;   // 全局时钟：本地太阳、云岚星自转、星球自转共用
+    PLANET.setSpin(timeOfDay * Math.PI * 2);
+    if (mode === 'local' && !trans) { applySunForTime(); updateWeather(raw); if (currentArea === 'moon') updateQuakes(raw); updateVillagers(raw); }
+    else { restoreBaseSun(); rainPts.visible = false; localFog.color.copy(FOG_BASE.color); localFog.near = FOG_BASE.near; localFog.far = FOG_BASE.far; }
     if (trans) stepTrans();
     else if (mode === 'planet') updatePlanetCamera(raw);
     else if (mode === 'space') updateSpace(raw);
@@ -1729,6 +1889,7 @@ function frame(now) {
     }
     updateHud(now);
   }
+  if (mode === 'local') applyQuakeShake();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -1740,6 +1901,11 @@ window.__xiu3d = {
   get P() { return P; }, get pl() { return pl; }, get mons() { return mons; },
   enterScene, keys, cam, camera, interact, hurtPlayer, damageMonster, groundAt: (x, z) => SC.groundHeight(x, z), castFireball, startAttack, dodge, toggleLock,
   jump, startMove, toggleProne, headShake, toggleFlight, startMantle, launchSpace, returnFromSpace, SPACE, MOON, PLANET, get colliders() { return W3.colliders; }, tryGrab, throwHeld, spawnLoose, get loose() { return loose; }, LOOSE_KINDS,
+  get villagers() { return villagers; },
+  get weather() { return Object.assign({}, weatherState); },
+  get quake() { return { t: quakeT, amp: quakeAmp, events: moonFault.events }; }, forceStress(v) { moonFault.stress = v; },
+  get sunDir() { return SUN_DIR.clone(); }, get planetSpin() { return PLANET.spinAngle; },
+  get timeOfDay() { return timeOfDay; }, setTimeOfDay(t) { timeOfDay = ((t % 1) + 1) % 1; }, get sunIntensity() { return sun.intensity; }, get hemiIntensity() { return hemi.intensity; },
   beginNewGame, AREAS, get chunkCount() { return chunkMap.size; }, streamChunks,
   get area() { return currentArea; }, renderer,
 };

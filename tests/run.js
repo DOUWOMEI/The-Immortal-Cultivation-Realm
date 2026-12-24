@@ -246,5 +246,113 @@ ok(true, 'root roll stays within 1–5 elements');
   ok(PHYS.pushOutCircle(q, 0, 0, 1) && Math.abs(Math.hypot(q.x, q.z) - 1) < 1e-9, 'circle collision pushes the body to the surface');
 }
 
+// ---- 天气因果模型（js3d/weather.js，纯函数） ----
+{
+  const W = require(path.join(root, 'js3d/weather.js'));
+  const simulate = (water, days, check) => {
+    let s = W.initialState(0, 0), rainSteps = 0, total = 0;
+    for (let t = 0; t < days * 86400; t += 10) {
+      const a = ((t / 600) % 1) * Math.PI * 2 - Math.PI / 2;
+      const env = { sunElev: Math.sin(a), water, altitude: 0 };
+      const prev = s;
+      s = W.step(s, env, 10);
+      total++;
+      if (s.rain >= 0.5) rainSteps++;
+      if (check) check(prev, s, env);
+    }
+    return { rainFrac: rainSteps / total };
+  };
+
+  // 干燥地表（无水）：不下雨，沙尘暴只在白天出现
+  let dryRain = 0, sandAtNight = 0;
+  const dry = simulate(0, 3, (p, s, env) => {
+    if (s.rain > 0) dryRain++;
+    if (s.sandstorm && env.sunElev <= 0) sandAtNight++;
+  });
+  ok(dryRain === 0 && dry.rainFrac === 0, 'dry ground produces no rain');
+  ok(sandAtNight === 0, 'sandstorm only in daylight');
+
+  // 雷暴的条件：降雨 ≥ 3 mm/h、温度 ≥ 20 °C、白天加热
+  let badThunder = 0;
+  simulate(1, 3, (p, s, env) => {
+    if (s.thunder && !(s.rain >= 3 && s.T >= 20 && env.sunElev > 0.1)) badThunder++;
+  });
+  ok(badThunder === 0, 'thunder only with heavy rain, warmth and daytime heating');
+
+  // 降雨必须有云：原有云水，或本步由超饱和水汽凝结出的云水
+  let rainWithoutCloud = 0;
+  simulate(1, 2, (p, s) => { if (s.rain > 0 && !(p.cloud > 0 || p.q > W.saturation(s.T))) rainWithoutCloud++; });
+  ok(rainWithoutCloud === 0, 'rain only falls from cloud that exists or condenses this step');
+
+  // 有水的世界比部分湿润的世界更容易下雨
+  const wet = simulate(1, 3, null).rainFrac, part = simulate(0.3, 3, null).rainFrac;
+  ok(wet > part && part > 0, 'more surface water gives more rain');
+
+  // 降温使水汽凝结（夜间成云），升温时水汽不凝结
+  const humid = { T: 25, q: W.saturation(25) * 0.9, cloud: 0, rain: 0, wind: 2, thunder: false, sandstorm: false };
+  let cold = humid, hot = humid;
+  for (let i = 0; i < 60; i++) {
+    cold = W.step(cold, { sunElev: -1, water: 0, altitude: 0 }, 10);
+    hot = W.step(hot, { sunElev: 1, water: 0, altitude: 0 }, 10);
+  }
+  ok(cold.cloud > 0 && cold.T < 25, 'cooling at night condenses humidity into cloud');
+  ok(hot.cloud === 0 && hot.T > 25, 'daytime heating does not condense the same air');
+
+  // 无加热时风速为基础值
+  const calm = W.step(W.initialState(-0.5, 0), { sunElev: -0.5, water: 0, altitude: 0 }, 10);
+  ok(Math.abs(calm.wind - 2) < 1e-9, 'no daytime heating gives only base wind');
+}
+
+// ---- 地质事件模型（js3d/geo.js，纯函数） ----
+{
+  const GEO = require(path.join(root, 'js3d/geo.js'));
+  // 矩震级：4 MPa 应力降、100 km² 断层面 ≈ M6.2；面积扩大 10 倍，震级增加 1.0
+  const m1 = GEO.magnitudeFromStressDrop(4e6, 1e8);
+  const m2 = GEO.magnitudeFromStressDrop(4e6, 1e9);
+  ok(Math.abs(m1 - 6.24) < 0.05, 'moment magnitude from stress drop and fault area');
+  ok(Math.abs((m2 - m1) - 1.0) < 0.01, 'tenfold fault area adds one magnitude unit');
+  ok(GEO.magnitudeFromStressDrop(0, 1e8) === 0, 'no stress drop means no earthquake');
+
+  // 断层：应力累积，达到强度前不破裂，破裂后应力回到残余值
+  let f = GEO.createFault({ loadRate: 4e6 / 180, strength: 5e6, residual: 1e6, area: 1e8 });
+  let early = null, t = 0;
+  for (let i = 0; i < 2000 && !early; i++) { const r = GEO.stepFault(f, 0.1); f = r.fault; t += 0.1; if (r.quake) early = r.quake; }
+  ok(early !== null && t >= 179 && t <= 181, 'fault ruptures when stress reaches strength (about 180 s here)');
+  ok(Math.abs(f.stress - 1e6) < 1e-6 && f.events === 1, 'stress returns to residual after rupture');
+
+  // 海啸只由水下且矩震级 ≥ 7 的地震产生
+  ok(GEO.tsunamiGenerated({ Mw: 7.5 }, true) === true, 'undersea M7.5 generates a tsunami');
+  ok(GEO.tsunamiGenerated({ Mw: 7.5 }, false) === false, 'land earthquake generates no tsunami');
+  ok(GEO.tsunamiGenerated({ Mw: 6.5 }, true) === false, 'undersea M6.5 is below the tsunami threshold');
+
+  // 浅水波速 c = √(g h)；到达时间 = 距离 / c
+  ok(Math.abs(GEO.waveSpeed(4000) - Math.sqrt(9.81 * 4000)) < 1e-9, 'shallow-water wave speed');
+  ok(Math.abs(GEO.arrivalTime(1e6, 4000) - 1e6 / Math.sqrt(9.81 * 4000)) < 1e-6, 'arrival time is distance over speed');
+
+  // 波高随距离衰减；进入浅滩按格林定律增大
+  const near = GEO.tsunamiHeight(2, 5e4, 2e5, 4000, 4000), far = GEO.tsunamiHeight(2, 5e4, 1e6, 4000, 4000);
+  ok(far < near && far > 0, 'tsunami height decays with distance');
+  const shore = GEO.tsunamiHeight(2, 5e4, 1e6, 4000, 10), deep = GEO.tsunamiHeight(2, 5e4, 1e6, 4000, 4000);
+  ok(shore > deep, 'tsunami grows over shallow water (Green\'s law)');
+  ok(Math.abs(shore / deep - Math.pow(4000 / 10, 0.25)) < 1e-9, 'shoaling factor is (h_deep / h)^(1/4)');
+}
+
+// ---- NPC 决策（js3d/npc.js，效用函数） ----
+{
+  const AI = require(path.join(root, 'js3d/npc.js'));
+  const base = { hpFrac: 1, energy: 0.8, heroDist: 50, aggro: 10, distHome: 2, territory: 12 };
+  ok(AI.chooseMonsterAction(base) === 'wander', 'healthy and fed monster wanders');
+  ok(AI.chooseMonsterAction({ ...base, hpFrac: 0.1, heroDist: 4 }) === 'flee', 'badly hurt monster flees');
+  ok(AI.chooseMonsterAction({ ...base, energy: 0.1, heroDist: 15 }) === 'hunt', 'hungry monster hunts a hero within reach');
+  ok(AI.chooseMonsterAction({ ...base, energy: 0.1, heroDist: 40 }) === 'rest', 'hungry monster with no prey nearby rests');
+  ok(AI.chooseMonsterAction({ ...base, energy: 0.1, heroDist: 4 }) !== 'rest', 'monster does not rest next to a hero');
+  ok(AI.chooseMonsterAction({ ...base, distHome: 30 }) === 'return', 'monster far from its territory returns');
+  ok(AI.chooseVillagerAction({ sunElev: 0.6, atWork: false, atHome: false, predatorNear: false }) === 'walk_work', 'villager goes to work by day');
+  ok(AI.chooseVillagerAction({ sunElev: 0.6, atWork: true, atHome: false, predatorNear: false }) === 'work', 'villager works at the workplace by day');
+  ok(AI.chooseVillagerAction({ sunElev: -0.8, atWork: false, atHome: true, predatorNear: false }) === 'sleep', 'villager sleeps at home at night');
+  ok(AI.chooseVillagerAction({ sunElev: -0.8, atWork: true, atHome: false, predatorNear: false }) === 'walk_home', 'villager heads home at night');
+  ok(AI.chooseVillagerAction({ sunElev: 0.6, atWork: true, atHome: false, predatorNear: true }) === 'flee', 'villager flees a predator');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

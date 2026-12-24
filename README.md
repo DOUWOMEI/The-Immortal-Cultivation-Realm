@@ -50,11 +50,21 @@ node tests/run.js
 - **Combat:** beasts wander, aggro, chase, telegraph attacks, drop items and stones, and respawn. Thrown objects deal impact damage from kinetic energy (½·mass·speed²); objects take damage too and break.
 - **Physics:** gravity, jumps, landings and projectile motion are integrated per frame (`js3d/physics.js`, unit-tested in `tests/run.js`).
 - **Climbing:** boulders up to about 2.6 m are climbable by mantling (B). Houses and trees are not yet climbable.
-- **Space:** launch from orbit with L. Newtonian thrust (W/A/S/D, Space and Ctrl for radial up and down, Shift to boost, X to brake). Earth and the second world 云岚星 exert gravity and are hard surfaces. Landing on 云岚星 opens a grey wasteland area (rocks, craters, no monsters yet). It is a 5 × 5 km cratered plain with about 5 m of relief and rocks. The ground curves away from the landing point on a 2,500 km radius (about 0.8 m drop at 2 km, 5 m at 5 km).
+- **Space:** launch from orbit with L. Newtonian thrust (W/A/S/D, Space and Ctrl for radial up and down, Shift to boost, X to brake). Earth and the second world 云岚星 exert gravity and are hard surfaces. Landing on 云岚星 opens a grey wasteland area (rocks, craters, no monsters yet). It is a 20 × 20 km cratered plain with about 5 m of relief and rocks. The ground curves away from the landing point on a 2,500 km radius (about 0.8 m drop at 2 km, 5 m at 5 km, 23 m at 11 km).
 - **Hit reactions:** the hero reacts by body part. Front hits lean the torso, heavy front hits snap the head, side hits flinch that arm, back hits arch the spine, and heavy low hits buckle that knee.
 - **Monsters:** they are 2D sprites, so they cannot have limb animation. They react by direction instead: a side hit tilts the sprite toward the impact, a front hit recoils, and a back hit staggers it.
-- **Planet terrain (done):** 云岚星's plain streams in 50 m chunks, keeping a 9 × 9 window (450 m) around the hero loaded. The 500 rocks are not streamed yet.
-- **Not yet built:** monsters on 云岚星, and terrain beyond the 5 km plain.
+- **Planet terrain (done):** 云岚星's plain streams in 50 m chunks, keeping a 9 × 9 window (450 m) around the hero loaded. Rocks stream with their chunks, about one per chunk on average, so they load and unload as you move.
+- **Monsters on 云岚星:** six wolves, boars, and snakes spawn around the landing point. They use the same fighting and hit reactions as elsewhere.
+- **Day and night:** local scenes run a 600 s day. The sun, sky, and light follow it. Space and planet views keep the base sun.
+- **Planetary rotation:** the planet's surface turns about its pole once per 600 s. The landing point's sunlight changes with the spin, so it has day and night. The stars stay fixed.
+- **One clock:** a shared 600 s game day drives the local sun, the planet's spin, and the moon's spin. All bodies share one day length, which is a simplification.
+- **Weather (model):** `js3d/weather.js` computes temperature, evaporation, cloud, rain, wind, thunder, and sandstorm from the sun, the water fraction, and the day clock. The 云岚星 area is dry, so it gets sandstorms and no rain. Tests check the causal rules (`node tests/run.js`).
+- **Weather (in game):** a dust haze appears in sandstorms, verified in a browser. Rain particles and thunder flashes are wired but not yet checked visually.
+- **Earthquakes:** 云岚星 has a fault. Stress builds until it ruptures, and the magnitude comes from the stress drop and fault area. A quake shakes the camera and shows its magnitude. Verified in a browser.
+- **Tsunamis:** the model is in `js3d/geo.js` and tested. The game has no ocean area yet, so tsunamis don't occur in play.
+- **Monster decisions:** each monster scores flee, return, hunt, rest, and wander from its health, energy, and distances. A badly hurt monster flees, and a hungry one hunts prey in reach.
+- **Villager routine:** by day, villagers walk to their workplace. At night they sleep at home, or walk home if they are out. They flee nearby monsters.
+- **Not yet built:** a full UI review (see `docs/ROADMAP.md`). Smoothness on real hardware still needs a browser check.
 - **Quests:** the first quest (defeat wolves) is tracked on the HUD.
 - **Dialogue:** the village chief and the training-ground portal are wired up; other NPCs and systems from the design archive are not yet ported to the 3D build.
 - **Saves:** stored in browser local storage.
